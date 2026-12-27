@@ -1,14 +1,30 @@
-// Runs the dashboard against the simulated speaker, so it can be tried without changing the real sound.
+// Runs the dashboard against a simulated speaker and TV, so it can be tried without changing the real ones.
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp } from '../lib/app.mjs';
 import { createLink } from '../lib/sonos.mjs';
 import { startFakeSpeaker } from './fake-speaker.mjs';
+import { APPS, MORE_APPS, startFakeTv, until } from './fake-tv.mjs';
 
 const port = Number(process.env.PORT ?? 8421);
-const fake = await startFakeSpeaker();
-const link = createLink(async () => ({ host: fake.host, room: 'Living Room', model: 'Arc Ultra (simulated)' }));
-const presetsFile = join(await mkdtemp(join(tmpdir(), 'living-room-demo-')), 'presets.json');
-createApp({ link, presetsFile, hosts: ['localhost', '127.0.0.1'] })
-  .listen(port, '127.0.0.1', () => console.log(`Demo dashboard: http://localhost:${port}`));
+const speaker = await startFakeSpeaker();
+const tv = await startFakeTv({ answer: 'wait', apps: [...APPS, ...MORE_APPS] });
+const dir = await mkdtemp(join(tmpdir(), 'living-room-demo-'));
+createApp({
+  link: createLink(async () => ({ host: speaker.host, room: 'Living Room', model: 'Arc Ultra (simulated)' })),
+  presetsFile: join(dir, 'presets.json'),
+  hosts: ['localhost', '127.0.0.1'],
+  tv: {
+    file: join(dir, 'tv.json'),
+    urlFor: () => tv.url,
+    wake: async () => tv.setPower('Active'),
+    find: async () => {
+      // Stands in for someone accepting the request with the remote.
+      const before = tv.prompts;
+      until(() => tv.prompts > before, 'the request', 60_000).then(() => setTimeout(() => tv.accept(), 3000));
+      return { uuid: 'demo', name: 'LG TV (simulated)', host: 'demo' };
+    },
+  },
+  follow: { file: join(dir, 'sources.json') },
+}).listen(port, '127.0.0.1', () => console.log(`Demo dashboard: http://localhost:${port}`));
