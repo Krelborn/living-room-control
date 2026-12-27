@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Living room sound</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23a32a35'/%3E%3Crect x='5' y='14' width='22' height='5' rx='2.5' fill='%23ffe3db'/%3E%3C/svg%3E">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#fff, #1b0d10);
+  --ink: light-dark(#26100f, #f9ebe7);
+  --soft: light-dark(#6d4f4d, #c9a8a2);
+  --line: light-dark(#e6d5d2, #46282b);
+  --tile: light-dark(#f8eeec, #2b161a);
+  --accent: light-dark(#a32a35, #ff9484);
+  --on-accent: light-dark(#fff, #2a0c0f);
+  --wall: light-dark(#a32a35, #5a1922);
+  --wall-low: light-dark(#8a1f2a, #42111a);
+  --floor: light-dark(#5b3021, #26130e);
+  --wood: light-dark(#8a5337, #55301f);
+  --wood-dark: light-dark(#6b3d27, #3d2116);
+  --glow: #ffd8cd;
+}
+* { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.45 "Avenir Next", Avenir, "Segoe UI", system-ui, sans-serif; overflow-x: clip; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; touch-action: manipulation; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+h1, h2, p { margin: 0; }
+h2 { font-size: 20px; font-weight: 600; }
+
+/* The room */
+.room { position: relative; height: clamp(300px, 46vh, 440px); background: var(--wall); overflow: hidden; }
+.room svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.room header { position: absolute; top: max(14px, env(safe-area-inset-top)); left: max(5vw, 16px); color: #fff; }
+.room h1 { font-size: clamp(22px, 3vw, 34px); line-height: 1.05; font-weight: 600; }
+.room header p { margin-top: 4px; font-size: 14px; color: #ffe3db; }
+.beam { fill: url(#beam); transform-origin: 540px 325px; transition: opacity .25s, transform .25s; }
+.ring, .voice { fill: none; stroke: var(--glow); opacity: 0; transition: opacity .25s; }
+.dusk { fill: #12060a; opacity: 0; transition: opacity .5s; }
+.night .dusk { opacity: .5; }
+.screen { fill: #fff; text-anchor: middle; font-family: inherit; }
+.big { font-size: 118px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.big.words { font-size: 46px; }
+.small { font-size: 24px; fill: #ffd8cd; }
+
+/* Controls */
+.wrap { max-width: 1160px; margin: 0 auto; padding: 0 max(5vw, 16px) 56px; }
+fieldset { border: 0; margin: 0; padding: 0; }
+fieldset:disabled { opacity: .45; }
+fieldset:enabled input[type=range]:disabled { opacity: .4; cursor: default; }
+.volume { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 16px 0; border-bottom: 1px solid var(--line); }
+.volume fieldset { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; gap: 10px; align-items: center; }
+.volume output { min-width: 3ch; font-size: 20px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.round { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--tile); display: grid; place-items: center; }
+.round svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.round[aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
+.round .off, .round[aria-pressed=true] .on { display: none; }
+.round[aria-pressed=true] .off { display: inline; }
+
+input[type=range] { --from: 0; --to: 0; appearance: none; -webkit-appearance: none; width: 100%; height: 44px; margin: 0; background: none; cursor: pointer; display: block; }
+input[type=range]::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: linear-gradient(to right, transparent calc(14px + (100% - 28px) * var(--from)), var(--accent) 0 calc(14px + (100% - 28px) * var(--to)), transparent 0), var(--line); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -10px; border-radius: 50%; border: 3px solid var(--bg); background: var(--accent); box-shadow: 0 1px 4px #0005; }
+input[type=range]::-moz-range-track { height: 8px; border-radius: 4px; background: linear-gradient(to right, transparent calc(14px + (100% - 28px) * var(--from)), var(--accent) 0 calc(14px + (100% - 28px) * var(--to)), transparent 0), var(--line); }
+input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--bg); background: var(--accent); box-shadow: 0 1px 4px #0005; }
+
+section { padding-top: 28px; }
+.presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-top: 12px; }
+.preset { text-align: left; border: 0; border-radius: 12px; padding: 14px; min-height: 92px; background: var(--tile); display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+.preset b { font-weight: 600; font-size: 17px; line-height: 1.2; }
+.preset span { font-size: 14px; line-height: 1.3; color: var(--soft); }
+.preset[aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
+.preset[aria-pressed=true] span { color: inherit; }
+.preset.edited { background: var(--tile); color: inherit; box-shadow: inset 0 0 0 3px var(--accent); }
+.preset.edited span { color: var(--soft); }
+.manage { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
+.manage p { margin-right: auto; padding-right: 12px; }
+.plain, .strong { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--line); background: none; }
+.strong { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+
+.tune { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 32px 44px; }
+.row { margin-top: 14px; }
+.row > div { display: flex; justify-content: space-between; align-items: baseline; }
+.row output { font-weight: 600; font-variant-numeric: tabular-nums; }
+.switch { display: flex; justify-content: space-between; align-items: center; min-height: 44px; margin-top: 10px; cursor: pointer; }
+.switch input { appearance: none; -webkit-appearance: none; width: 52px; height: 32px; margin: 0; border-radius: 16px; background: var(--line); position: relative; cursor: pointer; flex: none; transition: background .15s; }
+.switch input::before { content: ""; position: absolute; inset: 4px auto 4px 4px; width: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px #0005; transition: transform .15s; }
+.switch input:checked { background: var(--accent); }
+.switch input:checked::before { transform: translateX(20px); }
+.row > .levels { display: grid; align-items: stretch; grid-template-columns: repeat(5, 1fr); margin-top: 8px; background: var(--tile); border-radius: 12px; padding: 4px; }
+.levels label { position: relative; cursor: pointer; }
+.levels input { position: absolute; inset: 0; opacity: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
+.levels span { display: grid; place-items: center; min-height: 44px; border-radius: 9px; font-size: 14px; }
+.levels input:checked + span { background: var(--accent); color: var(--on-accent); font-weight: 600; }
+.levels input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+.hint { margin-top: 12px; font-size: 14px; color: var(--soft); }
+
+.notice { position: fixed; left: 50%; bottom: max(20px, env(safe-area-inset-bottom)); translate: -50% 0; width: max-content; max-width: calc(100vw - 32px); padding: 12px 18px; border-radius: 12px; background: var(--ink); color: var(--bg); z-index: 3; }
+.notice:empty { display: none; }
+dialog { border: 0; border-radius: 16px; padding: 24px; width: min(400px, calc(100vw - 32px)); background: var(--bg); color: var(--ink); box-shadow: 0 20px 60px #0008; }
+dialog::backdrop { background: #12060aa8; }
+dialog label { display: block; margin-top: 14px; font-size: 14px; color: var(--soft); }
+dialog input { display: block; width: 100%; height: 46px; margin-top: 6px; padding: 0 12px; font-size: 16px; color: var(--ink); background: var(--tile); border: 1px solid var(--line); border-radius: 10px; }
+dialog p { margin-top: 10px; }
+dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 20px 0 0; padding: 0; }
+[hidden] { display: none !important; }
+@media (max-width: 1040px) { .room { height: calc(clamp(200px, 62vw, 400px) + 76px); } }
+@media (max-width: 760px) { .manage p { flex-basis: 100%; } }
+@media (max-width: 480px) {
+  .preset:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 0; }
+  .volume fieldset { gap: 8px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<div class="room" id="room">
+  <svg viewBox="268 40 680 420" preserveAspectRatio="xMidYMax meet" role="img" id="picture" aria-label="Looking for the speakers">
+    <defs>
+      <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset=".3" stop-color="var(--wall)"/><stop offset="1" stop-color="var(--wall-low)"/></linearGradient>
+      <linearGradient id="beam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#ffd8cd" stop-opacity=".75"/><stop offset="1" stop-color="#ffd8cd" stop-opacity=".12"/></linearGradient>
+      <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b2023"/><stop offset=".5" stop-color="#120c0e"/></linearGradient>
+      <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4042"/><stop offset=".25" stop-color="#231c1e"/><stop offset="1" stop-color="#110c0d"/></linearGradient>
+    </defs>
+    <rect x="-1400" y="-400" width="4000" height="802" fill="url(#wall)"/>
+    <rect x="-1400" y="402" width="4000" height="58" fill="var(--floor)"/>
+    <rect x="-1400" y="392" width="4000" height="10" fill="var(--wall-low)"/>
+    <path class="beam" id="beamLeft" d="M420 325 L30 -125 L225 -125 L470 325Z"/>
+    <path class="beam" id="beamRight" d="M660 325 L1050 -125 L855 -125 L610 325Z"/>
+    <g id="rings" stroke-width="7"></g>
+    <!-- Media unit -->
+    <path d="M318 396h12l-6 26h-8zM750 396h12l2 26h-8z" fill="var(--wood-dark)"/>
+    <rect x="290" y="332" width="500" height="66" rx="4" fill="var(--wood)"/>
+    <rect x="290" y="332" width="500" height="7" rx="3" fill="#fff" opacity=".16"/>
+    <path d="M457 343v51M623 343v51" stroke="var(--wood-dark)" stroke-width="3"/>
+    <rect x="378" y="332" width="330" height="9" fill="#12060a" opacity=".35"/>
+    <g id="voices" stroke-width="6" stroke-linecap="round"></g>
+    <!-- TV -->
+    <path d="M430 300l-14 32h12l14-32zM650 300l14 32h-12l-14-32z" fill="#0b0809"/>
+    <rect x="334" y="76" width="412" height="234" rx="6" fill="#0b0809"/>
+    <rect x="340" y="82" width="400" height="222" rx="2" fill="url(#glass)"/>
+    <!-- Arc Ultra -->
+    <rect x="377" y="312" width="326" height="20" rx="9" fill="url(#metal)"/>
+    <!-- Sub 4 -->
+    <ellipse cx="865" cy="421" rx="66" ry="6" fill="#12060a" opacity=".45"/>
+    <path fill-rule="evenodd" fill="url(#metal)" d="M824 312h82a12 12 0 0 1 12 12v84a12 12 0 0 1-12 12h-82a12 12 0 0 1-12-12v-84a12 12 0 0 1 12-12zM854 336a9 9 0 0 0-9 9v42a9 9 0 0 0 9 9h22a9 9 0 0 0 9-9v-42a9 9 0 0 0-9-9z"/>
+    <rect class="dusk" x="-1400" y="-400" width="4000" height="860"/>
+    <g class="screen">
+      <text class="small" x="540" y="120" id="signal"></text>
+      <text class="big words" x="540" y="212" id="reading">Connecting</text>
+      <text class="small" x="540" y="284" id="playing"></text>
+    </g>
+  </svg>
+  <header><h1 id="roomName">Living Room</h1><p id="model">Looking for your speakers</p></header>
+</div>
+
+<main class="wrap">
+  <div class="volume">
+    <fieldset disabled aria-label="Volume">
+      <button class="round" id="mute" type="button" aria-label="Mute" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+      </button>
+      <button class="round" id="quieter" type="button" aria-label="Volume down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
+      <input type="range" id="volume" min="0" max="100" aria-label="Volume">
+      <button class="round" id="louder" type="button" aria-label="Volume up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>
+      <output for="volume" id="volumeOut"></output>
+    </fieldset>
+  </div>
+
+  <section aria-labelledby="presetsTitle">
+    <h2 id="presetsTitle">Presets</h2>
+    <fieldset disabled>
+      <div class="presets" id="presets"></div>
+      <div class="manage">
+        <p id="summary"></p>
+        <button class="strong" id="saveOver" type="button" hidden>Save changes</button>
+        <button class="plain" id="undo" type="button" hidden>Undo changes</button>
+        <button class="plain" id="reset" type="button" hidden>Restore original</button>
+        <button class="plain" id="rename" type="button">Rename</button>
+        <button class="plain" id="remove" type="button">Delete</button>
+        <button class="plain" id="saveNew" type="button">Save as new</button>
+      </div>
+    </fieldset>
+  </section>
+
+  <section>
+    <fieldset disabled class="tune" aria-label="Fine tuning">
+      <div>
+        <h2>Tone</h2>
+        <div data-slider="bass" data-label="Bass" data-min="-10" data-max="10"></div>
+        <div data-slider="treble" data-label="Treble" data-min="-10" data-max="10"></div>
+        <label class="switch">Loudness<input type="checkbox" role="switch" data-switch="loudness" id="loudness"></label>
+        <p class="hint">Loudness fills in bass and treble at low volume.</p>
+      </div>
+      <div>
+        <h2>Sub and height</h2>
+        <div data-slider="sub" data-label="Sub level" data-min="-15" data-max="15"></div>
+        <div data-slider="height" data-label="Height level" data-min="-10" data-max="10"></div>
+        <label class="switch">Sub on<input type="checkbox" role="switch" data-switch="subOn" id="subOn"></label>
+      </div>
+      <div>
+        <h2>Voices and night</h2>
+        <div class="row">
+          <div><span id="speechLabel">Speech enhancement</span></div>
+          <div class="levels" role="radiogroup" aria-labelledby="speechLabel" id="speech"></div>
+        </div>
+        <label class="switch">Night sound<input type="checkbox" role="switch" data-switch="night" id="night"></label>
+        <p class="hint">These two only affect sound from the TV. Night sound softens loud moments and lifts quiet ones.</p>
+      </div>
+    </fieldset>
+  </section>
+</main>
+
+<p class="notice" id="notice" role="status"></p>
+
+<dialog id="nameDialog" aria-labelledby="nameTitle">
+  <form method="dialog">
+    <h2 id="nameTitle"></h2>
+    <label for="nameInput">Name<input id="nameInput" maxlength="40" required autocomplete="off"></label>
+    <menu><button class="plain" type="button" data-close>Cancel</button><button class="strong" value="ok" id="nameOk">Save</button></menu>
+  </form>
+</dialog>
+<dialog id="removeDialog" aria-labelledby="removeTitle">
+  <form method="dialog">
+    <h2 id="removeTitle"></h2>
+    <p>The sound stays as it is now. The preset can't be brought back.</p>
+    <menu><button class="plain" type="button" data-close>Cancel</button><button class="strong" value="ok">Delete</button></menu>
+  </form>
+</dialog>
+
+<script>
+{
+  const $ = (id) => document.getElementById(id);
+  const POLL_MS = 2000;
+  const SPEECH = ['Off', 'Low', 'Medium', 'High', 'Max'];
+  const signed = (n) => (n > 0 ? `+${n}` : n < 0 ? `\u2212${-n}` : '0');
+
+  let data = null;
+  let queued = {};
+  let sending = false;
+  let edits = 0;
+  let drawnPresets = '';
+
+  // Build the repeated controls
+  const sliders = { volume: { input: $('volume'), out: $('volumeOut'), show: String } };
+  for (const box of document.querySelectorAll('[data-slider]')) {
+    const { slider: key, label, min, max } = box.dataset;
+    box.className = 'row';
+    box.innerHTML = `<div><label for="${key}">${label}</label><output for="${key}"></output></div><input type="range" id="${key}" min="${min}" max="${max}">`;
+    sliders[key] = { input: $(key), out: box.querySelector('output'), show: signed };
+  }
+  $('speech').innerHTML = SPEECH.map((name, i) => `<label><input type="radio" name="speech" value="${i}" id="speech${i}"><span>${name}</span></label>`).join('');
+  $('rings').innerHTML = [0, 1, 2, 3, 4, 5].map((i) => `<circle class="ring" cx="865" cy="366" r="${84 + i * 24}"/>`).join('');
+  $('voices').innerHTML = [0, 1, 2, 3].map((i) => {
+    const r = 26 + i * 17;
+    return `<path class="voice" d="M${540 - r * 1.6} ${342 + i * 3} Q540 ${342 + r * 1.15} ${540 + r * 1.6} ${342 + i * 3}"/>`;
+  }).join('');
+
+  const drawSlider = ({ input, out, show }, value) => {
+    const min = Number(input.min);
+    const at = (v) => (v - min) / (input.max - min);
+    const zero = at(Math.max(0, min));
+    input.value = value;
+    input.style.setProperty('--from', min < 0 ? Math.min(zero, at(value)) : -1);
+    input.style.setProperty('--to', Math.max(zero, at(value)));
+    input.setAttribute('aria-valuetext', show(value));
+    out.textContent = show(value);
+  };
+
+  const drawRoom = (state, name) => {
+    const tall = (state.height + 10) / 20;
+    for (const id of ['beamLeft', 'beamRight']) {
+      $(id).style.opacity = 0.15 + tall * 0.6;
+      $(id).style.transform = `scaleY(${0.35 + tall * 0.75})`;
+    }
+    const reach = state.subOn ? 1 + ((state.sub + 15) / 30) * 5 : 0;
+    [...$('rings').children].forEach((ring, i) => { ring.style.opacity = Math.max(0, Math.min(1, reach - i)) * (0.6 - i * 0.08); });
+    [...$('voices').children].forEach((arc, i) => { arc.style.opacity = i < state.speech ? 0.95 - i * 0.12 : 0; });
+    $('room').classList.toggle('night', state.night);
+
+    const signal = state.source === 'tv' ? state.audio ?? 'TV' : 'Music';
+    $('signal').textContent = signal;
+    $('reading').textContent = state.mute ? 'Muted' : state.volume;
+    $('reading').classList.toggle('words', state.mute);
+    $('reading').setAttribute('y', state.mute ? 212 : 234);
+    $('playing').textContent = name.length > 26 ? `${name.slice(0, 25)}\u2026` : name;
+    $('picture').setAttribute('aria-label', `${signal}, ${state.mute ? 'muted' : `volume ${state.volume}`}, ${name}`);
+  };
+
+  const describe = (s) => [
+    `Bass ${signed(s.bass)}`, s.subOn ? `sub ${signed(s.sub)}` : 'sub off', `height ${signed(s.height)}`,
+    s.speech && `speech ${SPEECH[s.speech].toLowerCase()}`, s.night && 'night',
+  ].filter(Boolean).join(', ');
+
+  const drawPresets = () => {
+    const { presets, active } = data;
+    const signature = JSON.stringify([presets, active]);
+    if (signature === drawnPresets) return;
+    drawnPresets = signature;
+    const focused = document.activeElement?.dataset?.preset;
+    $('presets').replaceChildren(...presets.map((preset) => {
+      const button = document.createElement('button');
+      const title = document.createElement('b');
+      const note = document.createElement('span');
+      const chosen = preset.id === active?.id;
+      button.type = 'button';
+      button.className = `preset${chosen && active.edited ? ' edited' : ''}`;
+      button.dataset.preset = preset.id;
+      button.setAttribute('aria-pressed', chosen);
+      title.textContent = preset.name;
+      note.textContent = chosen && active.edited ? 'Changed, not saved' : preset.note ?? describe(preset.sound);
+      button.append(title, note);
+      return button;
+    }));
+    if (focused) $('presets').querySelector(`[data-preset="${CSS.escape(focused)}"]`)?.focus();
+    const preset = presets.find((p) => p.id === active?.id);
+    $('summary').textContent = !preset ? 'No preset chosen'
+      : active.edited ? `You've changed ${preset.name}` : `Using ${preset.name}. Presets never change the volume.`;
+    $('saveOver').hidden = $('undo').hidden = !active?.edited;
+    $('reset').hidden = !preset?.changed;
+    $('rename').hidden = $('remove').hidden = !preset;
+  };
+
+  const chosenPreset = () => data.presets.find((p) => p.id === data.active?.id);
+
+  const draw = () => {
+    const { state, speaker } = data;
+    for (const [key, slider] of Object.entries(sliders)) drawSlider(slider, state[key]);
+    for (const box of document.querySelectorAll('[data-switch]')) box.checked = state[box.dataset.switch];
+    $(`speech${state.speech}`).checked = true;
+    $('mute').setAttribute('aria-pressed', state.mute);
+    sliders.sub.input.disabled = !state.subOn;
+    $('roomName').textContent = speaker.room;
+    $('model').textContent = speaker.model;
+    drawPresets();
+    const preset = chosenPreset();
+    drawRoom(state, preset ? preset.name + (data.active.edited ? ', changed' : '') : '');
+  };
+
+  const setOnline = (online) => { for (const f of document.querySelectorAll('fieldset')) f.disabled = !online; };
+
+  let noticeTimer;
+  const notify = (text, ms) => {
+    clearTimeout(noticeTimer);
+    if ($('notice').textContent !== text) $('notice').textContent = text;
+    if (ms) noticeTimer = setTimeout(() => { $('notice').textContent = ''; }, ms);
+  };
+
+  const accept = (next) => {
+    // A control still being moved keeps its newest value until that has been sent.
+    data = { ...next, state: { ...next.state, ...queued } };
+    if ($('notice').dataset.offline) { delete $('notice').dataset.offline; notify(''); }
+    setOnline(true);
+    draw();
+  };
+
+  const fail = (error) => {
+    if (error.status && error.status !== 503) return notify(error.message, 5000);
+    setOnline(false);
+    $('notice').dataset.offline = 1;
+    notify(error.status ? `${error.message}. Trying again.` : 'The dashboard has stopped running. Start it again on your Mac.');
+    if (!data) { $('reading').textContent = 'No speaker'; $('model').textContent = 'Not connected'; }
+  };
+
+  const api = async (method, path, body) => {
+    const res = await fetch(path, { method, headers: method === 'GET' ? {} : { 'content-type': 'application/json' }, body: body && JSON.stringify(body) });
+    const reply = await res.json();
+    if (!res.ok) throw Object.assign(new Error(reply.error), { status: res.status });
+    return reply;
+  };
+
+  const flush = async () => {
+    if (sending) return;
+    sending = true;
+    while (Object.keys(queued).length) {
+      const batch = queued;
+      queued = {};
+      try { accept(await api('PATCH', '/api/state', batch)); } catch (error) { queued = {}; fail(error); }
+    }
+    sending = false;
+  };
+
+  const change = (key, value) => {
+    edits++;
+    data.state[key] = value;
+    queued[key] = value;
+    draw();
+    flush();
+  };
+
+  const act = async (method, path, body = {}) => {
+    edits++;
+    try { accept(await api(method, path, body)); return true; } catch (error) { fail(error); return false; } finally { edits++; }
+  };
+
+  let pollTimer;
+  const poll = async () => {
+    clearTimeout(pollTimer);
+    const before = edits;
+    try {
+      const next = await api('GET', '/api/state');
+      if (before === edits && !sending) accept(next);
+    } catch (error) { fail(error); }
+    clearTimeout(pollTimer);
+    if (!document.hidden) pollTimer = setTimeout(poll, POLL_MS);
+  };
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) poll(); });
+
+  // Controls
+  for (const [key, { input }] of Object.entries(sliders)) input.addEventListener('input', () => change(key, input.valueAsNumber));
+  for (const box of document.querySelectorAll('[data-switch]')) box.addEventListener('change', () => change(box.dataset.switch, box.checked));
+  $('speech').addEventListener('change', (e) => change('speech', Number(e.target.value)));
+  $('mute').addEventListener('click', () => change('mute', !data.state.mute));
+  const nudge = (by) => change('volume', Math.max(0, Math.min(100, data.state.volume + by)));
+  $('quieter').addEventListener('click', () => nudge(-1));
+  $('louder').addEventListener('click', () => nudge(1));
+
+  // Presets
+  const presetPath = (id) => `/api/presets/${id}`;
+  $('presets').addEventListener('click', (e) => {
+    const id = e.target.closest('[data-preset]')?.dataset.preset;
+    if (id) act('POST', `${presetPath(id)}/apply`);
+  });
+  $('undo').addEventListener('click', () => act('POST', `${presetPath(data.active.id)}/apply`));
+  $('saveOver').addEventListener('click', () => act('PUT', presetPath(data.active.id), { saveCurrent: true }));
+  $('reset').addEventListener('click', async () => {
+    const { id } = data.active;
+    if (await act('POST', `${presetPath(id)}/reset`)) act('POST', `${presetPath(id)}/apply`);
+  });
+
+  for (const button of document.querySelectorAll('[data-close]')) button.addEventListener('click', () => button.closest('dialog').close(''));
+  const ask = (dialog) => new Promise((done) => {
+    dialog.returnValue = '';
+    dialog.addEventListener('close', () => done(dialog.returnValue === 'ok'), { once: true });
+    dialog.showModal();
+  });
+  const askName = async (title, value) => {
+    $('nameTitle').textContent = title;
+    $('nameInput').value = value;
+    const answer = ask($('nameDialog'));
+    $('nameInput').select();
+    return (await answer) ? $('nameInput').value : null;
+  };
+  $('saveNew').addEventListener('click', async () => {
+    const name = await askName('Save this sound as a preset', '');
+    if (name !== null) act('POST', '/api/presets', { name });
+  });
+  $('rename').addEventListener('click', async () => {
+    const { id, name: old } = chosenPreset();
+    const name = await askName(`Rename ${old}`, old);
+    if (name !== null) act('PUT', presetPath(id), { name });
+  });
+  $('remove').addEventListener('click', async () => {
+    const { id, name } = chosenPreset();
+    $('removeTitle').textContent = `Delete ${name}?`;
+    if (await ask($('removeDialog'))) act('DELETE', presetPath(id));
+  });
+
+  poll();
+}
+</script>
+</body>
+</html>
