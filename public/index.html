@@ -49,6 +49,7 @@ h2 { font-size: 20px; font-weight: 600; }
 .screen { fill: #fff; text-anchor: middle; font-family: inherit; }
 .big { font-size: 118px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .big.words { font-size: 46px; }
+.big.lower { font-size: 100px; }
 .small { font-size: 24px; fill: var(--glow); }
 
 /* Controls */
@@ -115,6 +116,15 @@ section { padding-top: 28px; }
 .morehead { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin: 0 -24px; padding: 16px 24px 12px; background: var(--bg); }
 #moreDialog .tiles { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); align-items: start; margin-top: 8px; }
 #moreDialog .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
+.now { margin-top: 8px; max-width: 720px; }
+.now h3 { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.2; }
+.now p { margin-top: 4px; color: var(--soft); }
+.now progress { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 4px; margin-top: 10px; border: 0; border-radius: 2px; overflow: hidden; background: var(--line); }
+.now progress::-webkit-progress-bar { background: var(--line); }
+.now progress::-webkit-progress-value { background: var(--accent); }
+.now progress::-moz-progress-bar { background: var(--accent); }
+#nowAbout { margin-top: 10px; }
+.now + .tiles { margin-top: 20px; }
 .follow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 14px; }
 .follow p { flex: 1 1 260px; color: var(--soft); }
 .follow .switch { margin: 0; gap: 14px; }
@@ -195,6 +205,7 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 20px 0
     <rect class="dusk" x="-1400" y="-400" width="4000" height="860"/>
     <g class="screen">
       <text class="small" x="540" y="120" id="signal"></text>
+      <text class="small" x="540" y="148" id="programme"></text>
       <text class="big words" x="540" y="212" id="reading">Connecting</text>
       <text class="small" x="540" y="284" id="playing"></text>
     </g>
@@ -225,6 +236,12 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 20px 0
       </div>
       <div class="connect" id="tvConnect"><p id="tvMessage"></p><button class="strong" id="tvPair" type="button">Connect TV</button></div>
       <div id="tvControls">
+        <div class="now" id="now" hidden>
+          <h3 id="nowTitle"></h3>
+          <p id="nowWhen"></p>
+          <progress id="nowBar" max="1" aria-label="How far through"></progress>
+          <p id="nowAbout"></p>
+        </div>
         <div class="tiles" id="tiles"></div>
         <div class="follow">
           <p id="followText"></p>
@@ -349,7 +366,7 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 20px 0
     out.textContent = show(value);
   };
 
-  const short = (text) => (text.length > SHORT ? `${text.slice(0, SHORT - 1)}\u2026` : text);
+  const short = (text, most = SHORT) => (text.length > most ? `${text.slice(0, most - 1).trimEnd()}\u2026` : text);
 
   const drawRoom = (state, name, tv) => {
     const tall = (state.height + 10) / 20;
@@ -364,14 +381,19 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 20px 0
 
     const known = tv && (tv.status === 'on' || tv.status === 'off');
     const audio = state.source === 'tv' ? state.audio ?? 'TV' : 'Music';
-    const signal = !known || state.source !== 'tv' ? audio : tv.current?.title ?? 'TV off';
+    const live = known && state.source === 'tv' ? tv.live : null;
+    const signal = !known || state.source !== 'tv' ? audio : live?.channel ?? tv.current?.title ?? 'TV off';
+    const programme = live?.programme?.title ?? '';
     $('signal').textContent = short(signal);
+    $('signal').setAttribute('y', programme ? 116 : 120);
+    $('programme').textContent = short(programme, 32);
     $('model').textContent = known && state.source === 'tv' && tv.current ? `${data.speaker.model}, playing ${audio}` : data.speaker.model;
     $('reading').textContent = state.mute ? 'Muted' : state.volume;
     $('reading').classList.toggle('words', state.mute);
-    $('reading').setAttribute('y', state.mute ? 212 : 234);
+    $('reading').classList.toggle('lower', !state.mute && !!programme);
+    $('reading').setAttribute('y', state.mute ? 218 : programme ? 242 : 234);
     $('playing').textContent = short(name);
-    $('picture').setAttribute('aria-label', `${signal}, ${state.mute ? 'muted' : `volume ${state.volume}`}, ${name}`);
+    $('picture').setAttribute('aria-label', `${signal}, ${programme && `${programme}, `}${state.mute ? 'muted' : `volume ${state.volume}`}, ${name}`);
   };
 
   const describe = (s) => [
@@ -406,6 +428,22 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 20px 0
     $('saveOver').hidden = $('undo').hidden = !active?.edited;
     $('reset').hidden = !preset?.changed;
     $('rename').hidden = $('remove').hidden = !preset;
+  };
+
+  // The channel and programme, while Live TV is on. The bar moves on with each look at the TV.
+  const clock = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' });
+  const drawNow = () => {
+    const live = data.tv?.live;
+    $('now').hidden = !live;
+    if (!live) return;
+    const { title, about, start, end } = live.programme ?? {};
+    const [from, to] = [Date.parse(start), Date.parse(end)];
+    const timed = to > from;
+    $('nowTitle').textContent = title ?? live.channel;
+    $('nowWhen').textContent = [title && live.channel, timed && `${clock.format(from)} to ${clock.format(to)}`].filter(Boolean).join(', ');
+    $('nowBar').hidden = !timed;
+    if (timed) $('nowBar').value = Math.max(0, Math.min(1, (Date.now() - from) / (to - from)));
+    $('nowAbout').textContent = about ?? '';
   };
 
   const face = ({ title, color, art }) => {
@@ -511,6 +549,7 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 20px 0
     $('roomName').textContent = speaker.room;
     drawPresets();
     drawTv();
+    drawNow();
     const preset = chosenPreset();
     drawRoom(state, preset ? preset.name + (data.active.edited ? ', changed' : '') : '', data.tv);
   };

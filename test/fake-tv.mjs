@@ -38,6 +38,7 @@ export async function startFakeTv({ port = 0, answer = 'accept', deny = [], apps
   const withArt = (app) => ({ largeIcon: `http://127.0.0.1:${opened}/resources/${encodeURIComponent(app.id)}/large.png`, ...app });
   const tv = {
     answer, deny, art, artRequests: [], app: 'netflix', power: { state: 'Active' },
+    channel: { name: 'BBC ONE WMidHD', number: '101', programme: { name: 'Call the Midwife', about: '3/3. Poplar comes together. [S,AD] [HD]', from: -1800, to: 1800 } },
     requests: [], registrations: [], keys: new Set(), prompts: 0,
     port: opened,
     url: `ws://127.0.0.1:${opened}`,
@@ -45,7 +46,20 @@ export async function startFakeTv({ port = 0, answer = 'accept', deny = [], apps
   const watchers = new Set();
   const tell = (path) => { for (const w of watchers) if (w.path === path) w.send(); };
 
+  // Channel details are only available while Live TV is on screen, and not for its first moments there.
+  let tunedAt = 0;
+  const stamp = (seconds) => {
+    const d = new Date(Date.now() + seconds * 1000);
+    return [d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, '0')).join(',');
+  };
+  const onLiveTv = (details) => (tv.app === 'com.webos.app.livetv' && Date.now() >= tunedAt ? { channelId: `1_${tv.channel.number}`, channelName: tv.channel.name, channelNumber: tv.channel.number, ...details } : null);
   const read = {
+    'tv/getCurrentChannel': () => onLiveTv({}),
+    'tv/getChannelCurrentProgramInfo': () => {
+      const { programme } = tv.channel;
+      if (!programme) return null;
+      return onLiveTv({ programName: programme.name, description: programme.about, localStartTime: programme.start ?? stamp(programme.from), localEndTime: programme.end ?? stamp(programme.to) });
+    },
     'com.webos.applicationManager/getForegroundAppInfo': () => ({ appId: tv.app }),
     'com.webos.service.tvpower/power/getPowerState': () => tv.power,
     'com.webos.applicationManager/listLaunchPoints': () => ({ launchPoints: apps.map(withArt) }),
@@ -80,22 +94,41 @@ export async function startFakeTv({ port = 0, answer = 'accept', deny = [], apps
         if (tv.answer === 'decline') send({ type: 'error', id, error: '403 User denied access' });
         return;
       }
+      if (type === 'unsubscribe') { for (const w of watchers) if (w.ws === ws && w.id === id) watchers.delete(w); return; }
       const path = uri.slice(SSAP.length);
       if (!paired || tv.deny.includes(path)) return send({ type: 'error', id, error: '401 insufficient permissions' });
       tv.requests.push([path, payload]);
       if (act[path]) { send({ type: 'response', id, payload: { returnValue: true } }); return act[path](payload); }
       if (!read[path]) return send({ type: 'error', id, error: '404 no such service or method' });
-      const reply = () => send({ type: 'response', id, payload: { returnValue: true, ...read[path]() } });
-      reply();
+      const reply = () => {
+        const details = read[path]();
+        if (details) send({ type: 'response', id, payload: { returnValue: true, ...details } });
+        return !!details;
+      };
+      if (!reply()) return send({ type: 'error', id, error: '500 not available' });
       if (type === 'subscribe') {
-        const watcher = { path, send: reply };
+        const watcher = { ws, path, id, send: reply };
         watchers.add(watcher);
         ws.on('close', () => watchers.delete(watcher));
       }
     });
   });
 
-  tv.setApp = (id) => { tv.app = id; tell('com.webos.applicationManager/getForegroundAppInfo'); };
+  tv.setApp = (id) => {
+    if (id !== tv.app) {
+      tunedAt = Date.now() + 40;
+      // Like the real TV, leaving Live TV ends its channel announcements without saying so.
+      for (const w of watchers) if (/hannel/.test(w.path)) watchers.delete(w);
+    }
+    tv.app = id;
+    tell('com.webos.applicationManager/getForegroundAppInfo');
+  };
+  tv.setChannel = (channel) => {
+    tv.channel = channel;
+    if (channel.unannounced) return;
+    tell('tv/getCurrentChannel');
+    if (!channel.slow) tell('tv/getChannelCurrentProgramInfo');
+  };
   tv.setPower = (state, processing) => { tv.power = processing ? { state, processing } : { state }; tell('com.webos.service.tvpower/power/getPowerState'); };
   tv.sendRaw = (text) => { for (const ws of server.clients) ws.send(text); };
   tv.drop = () => { for (const ws of server.clients) ws.terminate(); };

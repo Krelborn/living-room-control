@@ -19,7 +19,7 @@ const make = (options = {}) => createTv({
   urlFor: (host) => `ws://127.0.0.1:${host}`,
   wake: async (macs) => { woken.push(macs); },
   onSource: (id) => sources.push(id),
-  retryMs: 20, offAfterMs: 60, pingMs: 40,
+  retryMs: 20, offAfterMs: 60, pingMs: 5000, rolloverMs: 20, liveRetryMs: 15, guideRetryMs: 2000,
   ...options,
 });
 const status = (want) => until(() => tv.snapshot().status === want, `status ${want}, last ${JSON.stringify(tv.snapshot())}`);
@@ -55,7 +55,7 @@ test('waits for the request on the TV to be accepted', async () => {
 test('asks only for the permissions it uses', async () => {
   await pairUp();
   const { permissions } = fake.registrations[0].manifest;
-  assert.ok(permissions.includes('LAUNCH'));
+  assert.ok(permissions.includes('LAUNCH') && permissions.includes('READ_CURRENT_CHANNEL'));
   for (const extra of ['CONTROL_AUDIO', 'CONTROL_MOUSE_AND_KEYBOARD', 'WRITE_SETTINGS', 'CONTROL_INPUT_TEXT']) assert.ok(!permissions.includes(extra), extra);
 });
 
@@ -204,6 +204,132 @@ test('ignores a colour that is not a plain colour', async () => {
   await tv.pair();
   await until(() => tv.snapshot().strip.some((i) => i.id === 'netflix'), 'Netflix');
   assert.equal(tv.snapshot().strip.find((i) => i.id === 'netflix').color, null);
+});
+
+const LIVE = 'com.webos.app.livetv';
+const watchLive = async () => { fake.app = LIVE; await tv.start(); await tv.pair(); await until(() => tv.snapshot().live, 'the channel'); };
+
+test('says which channel and programme are on', async () => {
+  await watchLive();
+  const { channel, number, programme } = await until(() => tv.snapshot().live?.programme && tv.snapshot().live, 'the programme');
+  assert.deepEqual([channel, number, programme.title, programme.about], ['BBC One', '101', 'Call the Midwife', '3/3. Poplar comes together.']);
+  assert.ok(Math.abs(new Date(programme.start) - (Date.now() - 1_800_000)) < 5000);
+  assert.ok(Math.abs(new Date(programme.end) - (Date.now() + 1_800_000)) < 5000);
+});
+
+test('says nothing about channels in an app, and picks them up again afterwards', async () => {
+  await pairUp();
+  assert.equal(tv.snapshot().live, null);
+  fake.setApp(LIVE);
+  await until(() => tv.snapshot().live?.programme, 'the programme');
+  fake.setApp('netflix');
+  await until(() => tv.snapshot().live === null, 'no channel');
+  fake.channel = { name: 'BBC TWO HD', number: '102', programme: { name: 'University Challenge', about: '', from: -60, to: 60 } };
+  fake.setApp(LIVE);
+  await until(() => tv.snapshot().live?.programme?.title === 'University Challenge', 'the new channel');
+  assert.equal(tv.snapshot().live.channel, 'BBC Two');
+});
+
+test('still follows channel changes after a trip to an app', async () => {
+  await watchLive();
+  fake.setApp('netflix');
+  await until(() => tv.snapshot().live === null, 'no channel');
+  fake.setApp(LIVE);
+  await until(() => tv.snapshot().live?.programme, 'the programme');
+  await new Promise((done) => setTimeout(done, 150));
+  fake.setChannel({ name: 'BBC TWO HD', number: '102', programme: { name: 'University Challenge', about: '', from: -60, to: 60 } });
+  await until(() => tv.snapshot().live.programme?.title === 'University Challenge', 'the new channel');
+});
+
+test('notices a channel change the TV never announced', async () => {
+  tv = make({ recheckMs: 60 });
+  await watchLive();
+  await until(() => tv.snapshot().live.programme, 'the programme');
+  fake.setChannel({ name: 'BBC TWO HD', number: '102', unannounced: true, programme: { name: 'University Challenge', about: '', from: -60, to: 60 } });
+  await until(() => tv.snapshot().live.programme?.title === 'University Challenge', 'the new channel');
+  assert.equal(tv.snapshot().live.channel, 'BBC Two');
+});
+
+test('keeps showing a programme that is still on when the TV refuses to repeat it', async () => {
+  await watchLive();
+  await until(() => tv.snapshot().live.programme, 'the programme');
+  fake.setApp('netflix');
+  await until(() => tv.snapshot().live === null, 'no channel');
+  fake.deny = ['tv/getChannelCurrentProgramInfo'];
+  fake.setApp(LIVE);
+  await until(() => tv.snapshot().live, 'the channel');
+  await new Promise((done) => setTimeout(done, 150));
+  assert.equal(tv.snapshot().live.programme?.title, 'Call the Midwife');
+});
+
+test('drops a programme that finished long ago', async () => {
+  fake.channel = { ...fake.channel, programme: { name: 'Old', about: '', from: -7200, to: -3600 } };
+  await watchLive();
+  await new Promise((done) => setTimeout(done, 100));
+  assert.equal(tv.snapshot().live.programme, null);
+});
+
+test('takes the channel from the programme when the TV only answers for that', async () => {
+  await watchLive();
+  fake.setApp('netflix');
+  await until(() => tv.snapshot().live === null, 'no channel');
+  fake.deny = ['tv/getCurrentChannel'];
+  fake.channel = { name: 'BBC TWO HD', number: '102', programme: { name: 'University Challenge', about: '', from: -60, to: 60 } };
+  fake.setApp(LIVE);
+  await until(() => tv.snapshot().live?.programme?.title === 'University Challenge', 'the programme');
+  assert.deepEqual([tv.snapshot().live.channel, tv.snapshot().live.number], ['BBC Two', '102']);
+});
+
+test('never shows the last channel\'s programme against a new channel', async () => {
+  await watchLive();
+  await until(() => tv.snapshot().live.programme, 'the programme');
+  fake.setChannel({ name: '5 HD', number: '105', slow: true, programme: { name: 'News', about: '', from: -60, to: 60 } });
+  await until(() => tv.snapshot().live.channel === '5', 'the new channel');
+  assert.notEqual(tv.snapshot().live.programme?.title, 'Call the Midwife');
+});
+
+test('moves on to the next programme when one ends', async () => {
+  fake.channel = { name: 'ITV1 HD', number: '103', programme: { name: 'First', about: '', from: -60, to: 1 } };
+  await watchLive();
+  await until(() => tv.snapshot().live.programme?.title === 'First', 'the first programme');
+  fake.channel = { ...fake.channel, programme: { name: 'Second', about: '', from: 0, to: 60 } };
+  await until(() => tv.snapshot().live.programme?.title === 'Second', 'the second programme', 3000);
+});
+
+test('shows just the channel when there is no guide for it', async () => {
+  fake.channel = { name: 'Local TV', number: '7', programme: null };
+  await watchLive();
+  assert.deepEqual(tv.snapshot().live, { channel: 'Local TV', number: '7', programme: null });
+});
+
+test('finds the programme after leaving a channel that had no guide', async () => {
+  fake.channel = { name: 'Local TV', number: '7', programme: null };
+  await watchLive();
+  fake.setChannel({ name: 'ITV1 HD', number: '103', programme: { name: 'Vera', about: '', from: -60, to: 60 } });
+  await until(() => tv.snapshot().live.programme?.title === 'Vera', 'the programme');
+});
+
+test('tries again when the guide is briefly unavailable', async () => {
+  fake.channel = { name: 'ITV1 HD', number: '103', programme: null };
+  await watchLive();
+  fake.channel = { ...fake.channel, programme: { name: 'Vera', about: '', from: -60, to: 60 } };
+  await until(() => tv.snapshot().live.programme?.title === 'Vera', 'the programme');
+});
+
+test('copes with a programme that has no usable times', async () => {
+  fake.channel = { name: 'BBC FOUR HD', number: '107', programme: { name: 'Odd', about: '', start: 'soon', end: '' } };
+  await watchLive();
+  const { programme } = await until(() => tv.snapshot().live.programme && tv.snapshot().live, 'the programme');
+  assert.deepEqual([programme.title, programme.start, programme.end], ['Odd', null, null]);
+});
+
+test('works without channel details when the TV withholds them', async () => {
+  fake.deny = ['tv/getCurrentChannel', 'tv/getChannelCurrentProgramInfo'];
+  fake.app = LIVE;
+  await tv.start();
+  await tv.pair();
+  await until(() => tv.snapshot().current?.id === LIVE, 'Live TV');
+  assert.equal(tv.snapshot().live, null);
 });
 
 test('reports each change of what is on screen, once', async () => {
