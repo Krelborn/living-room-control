@@ -7,14 +7,18 @@ const room = process.env.SONOS_ROOM ?? 'Living Room';
 const port = Number(process.env.PORT ?? 8420);
 const lan = process.argv.includes('--lan');
 
+const dataFile = (name) => fileURLToPath(new URL(`./data/${name}`, import.meta.url));
+
 const addresses = Object.values(networkInterfaces()).flat().filter((a) => a.family === 'IPv4' && !a.internal).map((a) => a.address);
 const name = hostname().toLowerCase();
 const hosts = ['localhost', '127.0.0.1', ...(lan ? [...addresses, name, `${name.replace(/\.local$/, '')}.local`] : [])];
 
 const app = createApp({
   link: createLink(() => discover(room)),
-  presetsFile: fileURLToPath(new URL('./data/presets.json', import.meta.url)),
+  presetsFile: dataFile('presets.json'),
   hosts,
+  tv: { file: dataFile('tv.json') },
+  follow: { file: dataFile('sources.json') },
 });
 
 app.on('error', (error) => {

@@ -1,21 +1,38 @@
 # Living room sound
 
-A dashboard for the living room Arc Ultra and Sub 4. It talks to the speakers directly over your home network: no Sonos account, no cloud, nothing to install beyond Node 20 or newer.
+A dashboard for the living room Arc Ultra, Sub 4 and LG TV. It talks to them directly over your home network: no accounts and no cloud. It needs Node 20 or newer.
+
+Run `npm install` once, then:
 
 | Command | What it does |
 | --- | --- |
 | `npm start` | Runs the dashboard at http://localhost:8420, for this computer only |
 | `npm run lan` | The same, and prints an address your phone can open on the same Wi-Fi |
-| `npm run demo` | Runs against a simulated speaker at http://localhost:8421 |
-| `npm test` | Runs the tests (they never touch the real speakers) |
+| `npm run demo` | Runs against a simulated speaker and TV at http://localhost:8421 |
+| `npm test` | Runs the tests (they never touch the real speakers or TV) |
 
-With `npm run lan`, anyone on your Wi-Fi can open the dashboard. There is no password, as with the Sonos app.
+With `npm run lan`, anyone on your Wi-Fi can open the dashboard. There is no password, as with the Sonos app, so they can control the sound and the TV.
 
 ## Presets
 
 - The first run saves the sound you already had as **My settings**.
 - Presets set bass, treble, loudness, sub, height, speech enhancement and night sound. They never change volume or mute.
 - They are stored in `data/presets.json`. Delete that file to start again; the next run captures the current sound as **My settings**.
+
+## TV
+
+Press **Connect TV** and accept the request on the TV with the remote. This works with LG webOS TVs.
+
+- The main tiles and their order are set at the top of `lib/tiles.mjs`. Everything else is under **More apps**. Logos and colours come from the TV itself.
+- While Live TV is on, the page shows the channel and programme. Both come from the TV's own guide, so nothing is looked up online.
+- The preset you pick while watching an app or input is remembered for it, and comes back about two seconds after you return to it.
+- The sound is left alone on the home screen, on anything with no remembered preset, and while the speaker is playing something other than the TV.
+- Moving a sound control or picking a preset just after switching stops the restore. Unsaved changes are not remembered.
+- Presets only follow the TV while the dashboard is running. A computer that is asleep can't switch them.
+- The TV can't see inside a streaming box or console: everything on it shares one HDMI input.
+- To turn the TV on from the dashboard, the TV must allow being turned on over Wi-Fi in its own settings.
+
+`data/tv.json` holds the pairing key, and `data/sources.json` what is remembered. Neither is in git. The TV signs its own security certificate, so the connection is encrypted but the TV's identity isn't checked.
 
 ## Settings
 
@@ -27,7 +44,12 @@ With `npm run lan`, anyone on your Wi-Fi can open the dashboard. There is no pas
 - `server.mjs`: start-up and options
 - `lib/sonos.mjs`: finding the speaker, reading and changing its settings
 - `lib/presets.mjs`: the built-in presets and saved ones
+- `lib/tv.mjs`: finding, pairing with and controlling the TV
+- `lib/tiles.mjs`, `lib/art.mjs`: the order of the TV tiles, and fetching their artwork
+- `lib/live.mjs`: tidying up channel and programme details
+- `lib/follow.mjs`: remembering a preset for each app or input
+- `lib/ssdp.mjs`, `lib/store.mjs`: searching the network, saving files
 - `lib/app.mjs`: the web server
 - `public/index.html`: the page
 
-Sonos doesn't document this local control protocol, so a future speaker update could change it.
+Neither Sonos nor LG documents this kind of local control, so a future update to either could change it.

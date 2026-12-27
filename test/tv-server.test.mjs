@@ -1,0 +1,173 @@
+import assert from 'node:assert/strict';
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterEach, beforeEach, test } from 'node:test';
+import { createApp } from '../lib/app.mjs';
+import { createLink } from '../lib/sonos.mjs';
+import { startFakeSpeaker } from './fake-speaker.mjs';
+import { startFakeTv, until } from './fake-tv.mjs';
+
+let dir;
+let speaker;
+let fake;
+let app;
+let base;
+beforeEach(async () => {
+  dir = await mkdtemp(join(tmpdir(), 'both-'));
+  speaker = await startFakeSpeaker();
+  fake = await startFakeTv();
+  app = createApp({
+    link: createLink(async () => ({ host: speaker.host, room: 'Living Room', model: 'Arc Ultra' })),
+    presetsFile: join(dir, 'presets.json'),
+    hosts: ['127.0.0.1'],
+    tv: { file: join(dir, 'tv.json'), find: async () => ({ uuid: 'tv-1', name: 'LG TV', host: 'tv' }), urlFor: () => fake.url, wake: async () => {}, retryMs: 20, offAfterMs: 60 },
+    follow: { file: join(dir, 'sources.json'), settleMs: 30, retryMs: 20 },
+  });
+  await new Promise((done) => app.listen(0, '127.0.0.1', done));
+  base = `http://127.0.0.1:${app.address().port}`;
+});
+afterEach(async () => {
+  app.closeAllConnections();
+  await new Promise((done) => app.close(done));
+  await app.stopped;
+  await fake.stop();
+  await speaker.stop();
+  await rm(dir, { recursive: true });
+});
+
+const send = async (method, path, body = {}) => {
+  const res = await fetch(base + path, { method, headers: { 'content-type': 'application/json' }, body: method === 'GET' ? undefined : JSON.stringify(body) });
+  return { status: res.status, json: await res.json() };
+};
+const state = async () => (await send('GET', '/api/state')).json;
+const pair = async () => { await send('POST', '/api/tv/pair'); await until(async () => (await state()).tv.current?.id === 'netflix', 'Netflix on screen'); };
+const show = async (id) => { fake.setApp(id); await until(async () => (await state()).tv.current?.id === id, id); };
+const pause = (ms) => new Promise((done) => setTimeout(done, ms));
+const activeIs = (id) => until(async () => { const { active } = await state(); return active?.id === id && !active.edited; }, `${id} active`);
+
+test('before pairing, the TV is offered but not contacted', async () => {
+  const { tv } = await state();
+  assert.equal(tv.status, 'unpaired');
+  assert.equal(fake.registrations.length, 0);
+});
+
+test('a preset picked on Netflix comes back when Netflix does, and the volume stays put', async () => {
+  await pair();
+  await send('POST', '/api/presets/movies/apply');
+  assert.equal((await state()).tv.follow.preset, 'movies');
+  await show('com.webos.app.hdmi1');
+  await send('POST', '/api/presets/gaming/apply');
+  await send('PATCH', '/api/state', { volume: 33 });
+  await show('netflix');
+  await activeIs('movies');
+  assert.equal(speaker.values.SubGain, 7);
+  assert.equal(speaker.values.Volume, 33);
+  await show('com.webos.app.hdmi1');
+  await activeIs('gaming');
+});
+
+test('saving a new preset remembers it too', async () => {
+  await pair();
+  await send('PATCH', '/api/state', { bass: -5 });
+  const { json } = await send('POST', '/api/presets', { name: 'Mine' });
+  assert.equal(json.tv.follow.preset, json.active.id);
+});
+
+test('unsaved tweaks survive a trip to the home screen', async () => {
+  await pair();
+  await send('POST', '/api/presets/movies/apply');
+  await send('PATCH', '/api/state', { bass: -5 });
+  await show('com.webos.app.home');
+  await show('netflix');
+  await pause(90);
+  assert.equal(speaker.values.Bass, -5);
+});
+
+test('moving a slider just after switching stops the restore', async () => {
+  await pair();
+  await send('POST', '/api/presets/movies/apply');
+  await show('com.webos.app.hdmi1');
+  await send('POST', '/api/presets/gaming/apply');
+  fake.setApp('netflix');
+  await send('PATCH', '/api/state', { bass: -5 });
+  await pause(90);
+  assert.equal(speaker.values.Bass, -5);
+  assert.equal(speaker.values.SubGain, 5);
+});
+
+test('changing only the volume just after switching does not stop it', async () => {
+  await pair();
+  await send('POST', '/api/presets/movies/apply');
+  await show('com.webos.app.hdmi1');
+  await send('POST', '/api/presets/gaming/apply');
+  fake.setApp('netflix');
+  await send('PATCH', '/api/state', { volume: 18 });
+  await activeIs('movies');
+});
+
+test('music playing on the speaker is left alone until the TV sound is back', async () => {
+  await pair();
+  await send('POST', '/api/presets/movies/apply');
+  await show('com.webos.app.hdmi1');
+  await send('POST', '/api/presets/gaming/apply');
+  speaker.uri = 'x-rincon-queue:RINCON_FAKE#0';
+  await show('netflix');
+  await pause(80);
+  assert.equal((await state()).active.id, 'gaming');
+  speaker.uri = 'x-sonos-htastream:RINCON_FAKE:spdif';
+  await activeIs('movies');
+});
+
+test('a preset picked for music is not remembered for the TV app in the background', async () => {
+  await pair();
+  speaker.uri = 'x-rincon-queue:RINCON_FAKE#0';
+  await send('POST', '/api/presets/music/apply');
+  assert.equal((await state()).tv.follow.preset, null);
+});
+
+test('deleting a preset forgets it', async () => {
+  await pair();
+  await send('POST', '/api/presets/movies/apply');
+  assert.equal((await send('DELETE', '/api/presets/movies')).json.tv.follow.preset, null);
+});
+
+test('forgets on request, and can be switched off', async () => {
+  await pair();
+  await send('POST', '/api/presets/movies/apply');
+  assert.equal((await send('DELETE', '/api/tv/memory')).json.tv.follow.preset, null);
+  assert.equal((await send('PATCH', '/api/tv/follow', { on: false })).json.tv.follow.on, false);
+});
+
+test('opens apps, pauses and switches off from the dashboard', async () => {
+  await pair();
+  assert.equal((await send('POST', '/api/tv/open', { id: 'youtube.leanback.v4' })).status, 200);
+  await until(() => fake.app === 'youtube.leanback.v4');
+  assert.equal((await send('POST', '/api/tv/media', { action: 'pause' })).status, 200);
+  assert.equal((await send('POST', '/api/tv/power', { on: false })).status, 200);
+  await until(async () => (await state()).tv.status === 'off');
+});
+
+test('a TV that is off is an ordinary refusal, not a lost speaker', async () => {
+  await pair();
+  fake.setPower('Active Standby');
+  await until(async () => (await state()).tv.status === 'off');
+  assert.equal((await send('POST', '/api/tv/open', { id: 'netflix' })).status, 409);
+});
+
+test('serves the artwork as an image, and nothing for an unknown app', async () => {
+  await pair();
+  const { art } = await until(async () => (await state()).tv.strip.find((i) => i.id === 'netflix' && i.art), 'the artwork address');
+  const res = await fetch(base + art);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('content-type'), 'image/png');
+  assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal((await fetch(`${base}/api/tv/art/com.evil.app`)).status, 404);
+  assert.match((await fetch(base)).headers.get('content-security-policy'), /img-src 'self' data:/);
+});
+
+test('the pairing key and network addresses never reach the page', async () => {
+  await pair();
+  const text = JSON.stringify(await state());
+  for (const secret of ['key-1', '10:20:30', 'uuid', 'tv-1']) assert.ok(!text.includes(secret), secret);
+});
