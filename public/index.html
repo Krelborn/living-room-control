@@ -26,6 +26,11 @@
   --folder: light-dark(#d0dcd1, #2e3d33);
   --blank: #4e6154;
   --live: #3f6f8f;
+  /* Everything on the page shares these edges and columns. */
+  --page: 1160px;
+  --edge: max(5vw, 16px);
+  --columns: repeat(5, minmax(0, 1fr));
+  --gap: 14px;
 }
 * { box-sizing: border-box; min-width: 0; }
 html { -webkit-text-size-adjust: 100%; }
@@ -37,29 +42,32 @@ h1, h2, p { margin: 0; }
 h2 { font-size: 20px; font-weight: 600; }
 
 /* The room */
-.room { position: relative; height: clamp(300px, 46vh, 440px); background: var(--wall); overflow: hidden; }
+.room { position: relative; height: calc(clamp(200px, min(62vw, 42vh), 400px) + 66px); padding-top: 66px; background: var(--wall); overflow: hidden; } /* the padding is the heading's */
 .room svg { display: block; width: 100%; height: 100%; overflow: visible; }
-.room header { position: absolute; top: max(14px, env(safe-area-inset-top)); left: max(5vw, 16px); color: #fff; }
+.room header { position: absolute; top: max(14px, env(safe-area-inset-top)); left: max(var(--edge), calc(50% - var(--page) / 2 + var(--edge))); color: #fff; }
 .room h1 { font-size: clamp(22px, 3vw, 34px); line-height: 1.05; font-weight: 600; }
 .room header p { margin-top: 4px; font-size: 14px; color: var(--heading); }
-.beam { fill: url(#beam); transform-origin: 540px 325px; transition: opacity .25s, transform .25s; }
-.ring, .voice { fill: none; stroke: var(--glow); opacity: 0; transition: opacity .25s; }
+.backlight { fill: url(#backlight); transform-origin: 540px 190px; transition: opacity .25s, transform .25s; }
 .dusk { fill: var(--shade); opacity: 0; transition: opacity .5s; }
 .night .dusk { opacity: .5; }
 .screen { fill: #fff; text-anchor: middle; font-family: inherit; }
-.big { font-size: 118px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.big.words { font-size: 46px; }
-.big.lower { font-size: 100px; }
-.small { font-size: 24px; fill: var(--glow); }
+.screen .main { font-weight: 600; }
+.screen .detail { font-size: 26px; fill: var(--glow); }
+.level { font-size: 28px; font-weight: 600; fill: var(--glow); }
+.level text { text-anchor: start; font-variant-numeric: tabular-nums; }
+.level path { fill: none; stroke: var(--glow); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.level .off, .level.muted .on { display: none; }
+.level.muted .off { display: inline; }
 
 /* Controls */
-.wrap { max-width: 1160px; margin: 0 auto; padding: 0 max(5vw, 16px) 56px; }
+.wrap { max-width: var(--page); margin: 0 auto; padding: 0 var(--edge) 56px; }
 fieldset { border: 0; margin: 0; padding: 0; }
 fieldset:disabled { opacity: .45; }
 fieldset:enabled input[type=range]:disabled { opacity: .4; cursor: default; }
-.volume { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 16px 0; border-bottom: 1px solid var(--line); }
+.volume { position: sticky; top: 0; z-index: 2; background: var(--bg); padding: 12px 0; }
+.volume::after { content: ""; position: absolute; inset: 100% 0 auto; height: 14px; background: linear-gradient(var(--bg), transparent); pointer-events: none; } /* softens what scrolls beneath */
 .volume fieldset { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; gap: 10px; align-items: center; }
-.volume output { min-width: 3ch; font-size: 20px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.volume output { min-width: 3ch; font-size: 20px; font-weight: 600; text-align: center; font-variant-numeric: tabular-nums; }
 .round { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--tile); display: grid; place-items: center; }
 .round svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .round[aria-pressed=true] { background: var(--accent); color: var(--on-accent); }
@@ -73,7 +81,7 @@ input[type=range]::-moz-range-track { height: 8px; border-radius: 4px; backgroun
 input[type=range]::-moz-range-thumb { width: 22px; height: 22px; border-radius: 50%; border: 3px solid var(--bg); background: var(--accent); box-shadow: 0 1px 4px #0005; }
 
 section { padding-top: 28px; }
-.presets { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; margin-top: 12px; }
+.presets { display: grid; grid-template-columns: var(--columns); gap: var(--gap); margin-top: 12px; }
 .preset { text-align: left; border: 0; border-radius: 12px; padding: 14px; min-height: 92px; background: var(--tile); display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
 .preset b { font-weight: 600; font-size: 17px; line-height: 1.2; }
 .preset span { font-size: 14px; line-height: 1.3; color: var(--soft); }
@@ -86,9 +94,10 @@ section { padding-top: 28px; }
 .plain, .strong { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--line); background: none; }
 .strong { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 
-.tvhead { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.tvhead { display: flex; align-items: center; gap: 8px; min-height: 44px; padding-top: 22px; }
+#tv { padding-top: 12px; }
 .tvhead h2 { margin-right: auto; }
-.tiles { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 18px 14px; margin-top: 14px; }
+.tiles { display: grid; grid-template-columns: var(--columns); gap: 18px var(--gap); margin-top: 14px; }
 .tile { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: center; }
 .tile:focus-visible { outline: none; }
 .face { position: relative; display: grid; place-items: center; aspect-ratio: 5 / 3; border-radius: 14px; overflow: hidden; background: var(--face, var(--blank)); color: #fff;
@@ -116,7 +125,7 @@ section { padding-top: 28px; }
 .morehead { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin: 0 -24px; padding: 16px 24px 12px; background: var(--bg); }
 #moreDialog .tiles { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); align-items: start; margin-top: 8px; }
 #moreDialog .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
-.now { margin-top: 8px; max-width: 720px; }
+.now { margin-top: 8px; }
 .now h3 { margin: 0; font-size: 22px; font-weight: 600; line-height: 1.2; }
 .now p { margin-top: 4px; color: var(--soft); }
 .now progress { appearance: none; -webkit-appearance: none; display: block; width: 100%; height: 4px; margin-top: 10px; border: 0; border-radius: 2px; overflow: hidden; background: var(--line); }
@@ -127,11 +136,11 @@ section { padding-top: 28px; }
 .now + .tiles { margin-top: 20px; }
 .follow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 14px; }
 .follow p { flex: 1 1 260px; color: var(--soft); }
-.follow .switch { margin: 0; gap: 14px; }
+.follow .switch { margin: 0 0 0 auto; gap: 14px; }
 .connect { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 6px; }
 .connect p { flex: 1 1 300px; }
 .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 36px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; color: var(--soft); }
-.tune { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr)); gap: 32px 44px; }
+.tune { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 44px; }
 .row { margin-top: 14px; }
 .row > div { display: flex; justify-content: space-between; align-items: baseline; }
 .row output { font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -157,14 +166,20 @@ dialog input { display: block; width: 100%; height: 46px; margin-top: 6px; paddi
 dialog p { margin-top: 10px; }
 dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 20px 0 0; padding: 0; }
 [hidden] { display: none !important; }
-@media (max-width: 1240px) { .room { height: calc(clamp(200px, 62vw, 400px) + 66px); padding-top: 66px; } }
-@media (max-width: 1000px) { .tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+@media (max-width: 1000px) {
+  .tune { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tune > :last-child { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) { .tune { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) { .manage p { flex-basis: 100%; } }
 @media (max-width: 480px) {
-  .tiles, #moreDialog .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 12px; }
+  :root { --columns: repeat(3, minmax(0, 1fr)); --gap: 12px; }
+  #moreDialog .tiles { grid-template-columns: var(--columns); }
+  .preset { padding: 11px; }
+  .preset b { font-size: 16px; }
+  .preset span { font-size: 13px; }
   #moreDialog { padding-inline: 16px; }
   .morehead { margin-inline: -16px; padding-inline: 16px; }
-  .preset:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 0; }
   .volume fieldset { gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -176,23 +191,20 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 20px 0
   <svg viewBox="268 40 680 420" preserveAspectRatio="xMidYMax meet" role="img" id="picture" aria-label="Looking for the speakers">
     <defs>
       <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset=".3" stop-color="var(--wall)"/><stop offset="1" stop-color="var(--wall-low)"/></linearGradient>
-      <linearGradient id="beam" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--glow)" stop-opacity=".75"/><stop offset="1" stop-color="var(--glow)" stop-opacity=".12"/></linearGradient>
+      <radialGradient id="backlight" gradientUnits="userSpaceOnUse" cx="540" cy="190" r="430" gradientTransform="translate(0 40) scale(1 .79)"><stop offset=".35" stop-color="var(--glow)" stop-opacity=".62"/><stop offset=".62" stop-color="var(--glow)" stop-opacity=".22"/><stop offset="1" stop-color="var(--glow)" stop-opacity="0"/></radialGradient>
       <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#26282b"/><stop offset=".5" stop-color="#0d0e10"/></linearGradient>
       <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#45484c"/><stop offset=".25" stop-color="#1f2124"/><stop offset="1" stop-color="#0e0f11"/></linearGradient>
     </defs>
     <rect x="-1400" y="-400" width="4000" height="802" fill="url(#wall)"/>
+    <rect class="backlight" id="glow" x="-1400" y="-400" width="4000" height="802"/>
     <rect x="-1400" y="402" width="4000" height="58" fill="var(--floor)"/>
     <rect x="-1400" y="392" width="4000" height="10" fill="var(--wall-low)"/>
-    <path class="beam" id="beamLeft" d="M420 325 L30 -125 L225 -125 L470 325Z"/>
-    <path class="beam" id="beamRight" d="M660 325 L1050 -125 L855 -125 L610 325Z"/>
-    <g id="rings" stroke-width="7"></g>
     <!-- Media unit -->
     <path d="M318 396h12l-6 26h-8zM750 396h12l2 26h-8z" fill="var(--wood-dark)"/>
     <rect x="290" y="332" width="500" height="66" rx="4" fill="var(--wood)"/>
     <rect x="290" y="332" width="500" height="7" rx="3" fill="#fff" opacity=".16"/>
     <path d="M457 343v51M623 343v51" stroke="var(--wood-dark)" stroke-width="3"/>
     <rect x="378" y="332" width="330" height="9" fill="var(--shade)" opacity=".35"/>
-    <g id="voices" stroke-width="6" stroke-linecap="round"></g>
     <!-- TV -->
     <path d="M430 300l-14 32h12l14-32zM650 300l14 32h-12l-14-32z" fill="#090a0b"/>
     <rect x="334" y="76" width="412" height="234" rx="6" fill="#090a0b"/>
@@ -204,16 +216,25 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 20px 0
     <path fill-rule="evenodd" fill="url(#metal)" d="M824 312h82a12 12 0 0 1 12 12v84a12 12 0 0 1-12 12h-82a12 12 0 0 1-12-12v-84a12 12 0 0 1 12-12zM854 336a9 9 0 0 0-9 9v42a9 9 0 0 0 9 9h22a9 9 0 0 0 9-9v-42a9 9 0 0 0-9-9z"/>
     <rect class="dusk" x="-1400" y="-400" width="4000" height="860"/>
     <g class="screen">
-      <text class="small" x="540" y="120" id="signal"></text>
-      <text class="small" x="540" y="148" id="programme"></text>
-      <text class="big words" x="540" y="212" id="reading">Connecting</text>
-      <text class="small" x="540" y="284" id="playing"></text>
+      <text class="main" x="540" y="205" id="signal" font-size="46">Connecting</text>
+      <text class="detail" id="programme"></text>
+      <g class="level" id="level" visibility="hidden">
+        <g id="levelIcon"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="on" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></g>
+        <text y="286" id="reading"></text>
+      </g>
     </g>
   </svg>
   <header><h1 id="roomName">Living Room</h1><p id="model">Looking for your speakers</p></header>
 </div>
 
 <main class="wrap">
+  <fieldset disabled class="tvhead" id="tvHead" aria-labelledby="tvTitle" hidden>
+    <h2 id="tvTitle">TV</h2>
+    <button class="round" id="tvPlay" type="button" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></button>
+    <button class="round" id="tvPause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6v12M15.5 6v12"/></svg></button>
+    <button class="round" id="tvPower" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v8M7.5 7a7 7 0 1 0 9 0"/></svg></button>
+  </fieldset>
+
   <div class="volume">
     <fieldset disabled aria-label="Volume">
       <button class="round" id="mute" type="button" aria-label="Mute" aria-pressed="false">
@@ -221,19 +242,13 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 20px 0
       </button>
       <button class="round" id="quieter" type="button" aria-label="Volume down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button>
       <input type="range" id="volume" min="0" max="100" aria-label="Volume">
-      <button class="round" id="louder" type="button" aria-label="Volume up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>
       <output for="volume" id="volumeOut"></output>
+      <button class="round" id="louder" type="button" aria-label="Volume up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button>
     </fieldset>
   </div>
 
   <section aria-labelledby="tvTitle" id="tv" hidden>
     <fieldset disabled>
-      <div class="tvhead">
-        <h2 id="tvTitle">TV</h2>
-        <button class="round" id="tvPlay" type="button" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></button>
-        <button class="round" id="tvPause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6v12M15.5 6v12"/></svg></button>
-        <button class="round" id="tvPower" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v8M7.5 7a7 7 0 1 0 9 0"/></svg></button>
-      </div>
       <div class="connect" id="tvConnect"><p id="tvMessage"></p><button class="strong" id="tvPair" type="button">Connect TV</button></div>
       <div id="tvControls">
         <div class="now" id="now" hidden>
@@ -335,7 +350,7 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 20px 0
     'Switch 2': ['#e60012', '<rect x="1.5" y="6.5" width="21" height="11" rx="3"/><path d="M6.3 6.5v11M17.7 6.5v11"/><circle cx="3.9" cy="10" r=".7"/><circle cx="20.1" cy="13.6" r=".7"/>'],
     'PlayStation 5': ['#0a4fc4', '<path d="M7.5 7h9c2.1 0 3.3 1.3 3.8 3.4l1.3 5.4c.5 2.1-2 3.2-3.2 1.6l-2.2-2.9H7.8l-2.2 2.9c-1.2 1.6-3.7.5-3.2-1.6l1.3-5.4C4.2 8.3 5.4 7 7.5 7z"/><circle cx="9.3" cy="11.7" r="1.1"/><circle cx="14.7" cy="11.7" r="1.1"/>'],
   };
-  const SHORT = 26;
+  const SCREEN = { middle: 540, width: 356, line: 27 }; // the picture's TV: its centre, usable width, and letters on a line
 
   let drawnPresets = '';
   let drawnTv = '';
@@ -349,11 +364,6 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 20px 0
     sliders[key] = { input: $(key), out: box.querySelector('output'), show: signed };
   }
   $('speech').innerHTML = SPEECH.map((name, i) => `<label><input type="radio" name="speech" value="${i}" id="speech${i}"><span>${name}</span></label>`).join('');
-  $('rings').innerHTML = [0, 1, 2, 3, 4, 5].map((i) => `<circle class="ring" cx="865" cy="366" r="${84 + i * 24}"/>`).join('');
-  $('voices').innerHTML = [0, 1, 2, 3].map((i) => {
-    const r = 26 + i * 17;
-    return `<path class="voice" d="M${540 - r * 1.6} ${342 + i * 3} Q540 ${342 + r * 1.15} ${540 + r * 1.6} ${342 + i * 3}"/>`;
-  }).join('');
 
   const drawSlider = ({ input, out, show }, value) => {
     const min = Number(input.min);
@@ -366,17 +376,53 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 20px 0
     out.textContent = show(value);
   };
 
-  const short = (text, most = SHORT) => (text.length > most ? `${text.slice(0, most - 1).trimEnd()}\u2026` : text);
+  const short = (text, most) => (text.length > most ? `${text.slice(0, most - 1).trimEnd()}\u2026` : text);
+
+  // Splits a long title over two lines, as evenly as its words allow.
+  const twoLines = (text) => {
+    if (text.length <= SCREEN.line) return [text];
+    const gaps = [...text.matchAll(/ /g)].map((m) => m.index).filter((i) => i <= SCREEN.line);
+    if (!gaps.length) return [short(text, SCREEN.line)];
+    const half = Math.min(text.length / 2, SCREEN.line);
+    const at = gaps.reduce((best, i) => (Math.abs(i - half) < Math.abs(best - half) ? i : best));
+    return [text.slice(0, at), short(text.slice(at + 1), SCREEN.line)];
+  };
+
+  // What's on goes in the middle of the TV, as large as fits, with the volume along the bottom.
+  const drawScreen = (main, detail, state) => {
+    const lines = detail ? twoLines(detail) : [];
+    const [top, size] = [[205, 60], [180, 54], [160, 50]][lines.length];
+    $('signal').textContent = main;
+    $('signal').setAttribute('y', top);
+    $('signal').setAttribute('font-size', size);
+    const width = $('signal').getComputedTextLength();
+    if (width > SCREEN.width) {
+      const smaller = (size * SCREEN.width) / width;
+      $('signal').setAttribute('font-size', smaller);
+      $('signal').setAttribute('y', top - (size - smaller) * 0.36); // keeps shorter letters centred
+    }
+    $('programme').replaceChildren(...lines.map((line, i) => {
+      const span = document.createElementNS('http://www.w3.org/2000/svg', 'tspan');
+      span.setAttribute('x', SCREEN.middle);
+      span.setAttribute('y', top + 38 + i * 32);
+      span.textContent = line;
+      return span;
+    }));
+
+    $('level').setAttribute('visibility', state ? 'visible' : 'hidden');
+    if (!state) return;
+    $('level').classList.toggle('muted', state.mute);
+    $('reading').textContent = state.mute ? 'Muted' : state.volume;
+    const [icon, gap] = [31, 7];
+    const left = SCREEN.middle - (icon + gap + $('reading').getComputedTextLength()) / 2;
+    $('levelIcon').setAttribute('transform', `translate(${left} 260) scale(${icon / 24})`);
+    $('reading').setAttribute('x', left + icon + gap);
+  };
 
   const drawRoom = (state, name, tv) => {
     const tall = (state.height + 10) / 20;
-    for (const id of ['beamLeft', 'beamRight']) {
-      $(id).style.opacity = 0.15 + tall * 0.6;
-      $(id).style.transform = `scaleY(${0.35 + tall * 0.75})`;
-    }
-    const reach = state.subOn ? 1 + ((state.sub + 15) / 30) * 5 : 0;
-    [...$('rings').children].forEach((ring, i) => { ring.style.opacity = Math.max(0, Math.min(1, reach - i)) * (0.6 - i * 0.08); });
-    [...$('voices').children].forEach((arc, i) => { arc.style.opacity = i < state.speech ? 0.95 - i * 0.12 : 0; });
+    $('glow').style.opacity = 0.45 + tall * 0.55;
+    $('glow').style.transform = `scale(${0.85 + tall * 0.23})`;
     $('room').classList.toggle('night', state.night);
 
     const known = tv && (tv.status === 'on' || tv.status === 'off');
@@ -384,15 +430,8 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 20px 0
     const live = known && state.source === 'tv' ? tv.live : null;
     const signal = !known || state.source !== 'tv' ? audio : live?.channel ?? tv.current?.title ?? 'TV off';
     const programme = live?.programme?.title ?? '';
-    $('signal').textContent = short(signal);
-    $('signal').setAttribute('y', programme ? 116 : 120);
-    $('programme').textContent = short(programme, 32);
+    drawScreen(signal, programme, state);
     $('model').textContent = known && state.source === 'tv' && tv.current ? `${data.speaker.model}, playing ${audio}` : data.speaker.model;
-    $('reading').textContent = state.mute ? 'Muted' : state.volume;
-    $('reading').classList.toggle('words', state.mute);
-    $('reading').classList.toggle('lower', !state.mute && !!programme);
-    $('reading').setAttribute('y', state.mute ? 218 : programme ? 242 : 234);
-    $('playing').textContent = short(name);
     $('picture').setAttribute('aria-label', `${signal}, ${programme && `${programme}, `}${state.mute ? 'muted' : `volume ${state.volume}`}, ${name}`);
   };
 
@@ -504,7 +543,7 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 20px 0
 
   const drawTv = () => {
     const { tv, presets } = data;
-    $('tv').hidden = !tv;
+    $('tv').hidden = $('tvHead').hidden = !tv;
     $('tvFoot').hidden = !tv || !['on', 'off'].includes(tv.status);
     if (!tv) return;
     const signature = JSON.stringify([tv, presets.map((p) => [p.id, p.name])]);
@@ -576,7 +615,7 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 20px 0
     setOnline(false);
     $('notice').dataset.offline = 1;
     notify(error.status ? `${error.message}. Trying again.` : 'The dashboard has stopped running. Start it again on your Mac.');
-    if (!data) { $('reading').textContent = 'No speaker'; $('model').textContent = 'Not connected'; }
+    if (!data) { drawScreen('No speaker'); $('model').textContent = 'Not connected'; }
   };
 
   const api = async (method, path, body) => {
