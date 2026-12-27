@@ -155,6 +155,17 @@ test('a TV that is off is an ordinary refusal, not a lost speaker', async () => 
   assert.equal((await send('POST', '/api/tv/open', { id: 'netflix' })).status, 409);
 });
 
+test('serves the artwork as an image, and nothing for an unknown app', async () => {
+  await pair();
+  const { art } = await until(async () => (await state()).tv.strip.find((i) => i.id === 'netflix' && i.art), 'the artwork address');
+  const res = await fetch(base + art);
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('content-type'), 'image/png');
+  assert.equal(res.headers.get('x-content-type-options'), 'nosniff');
+  assert.equal((await fetch(`${base}/api/tv/art/com.evil.app`)).status, 404);
+  assert.match((await fetch(base)).headers.get('content-security-policy'), /img-src 'self' data:/);
+});
+
 test('the pairing key and network addresses never reach the page', async () => {
   await pair();
   const text = JSON.stringify(await state());

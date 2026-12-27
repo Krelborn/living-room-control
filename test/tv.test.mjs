@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import { createTv, isHome, parseTv, wakePacket } from '../lib/tv.mjs';
-import { startFakeTv, until } from './fake-tv.mjs';
+import { PNG, startFakeTv, until } from './fake-tv.mjs';
 
 let dir;
 let file;
@@ -23,7 +23,7 @@ const make = (options = {}) => createTv({
   ...options,
 });
 const status = (want) => until(() => tv.snapshot().status === want, `status ${want}, last ${JSON.stringify(tv.snapshot())}`);
-const pairUp = async () => { await tv.start(); await tv.pair(); await status('on'); await until(() => tv.snapshot().apps.length && tv.snapshot().inputs.length, 'apps'); };
+const pairUp = async () => { await tv.start(); await tv.pair(); await status('on'); await until(() => tv.snapshot().strip.length === 8, 'the tiles'); };
 
 beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), 'tv-'));
@@ -125,29 +125,85 @@ test('says so when no TV can be found', async () => {
   assert.equal(tv.snapshot().status, 'unpaired');
 });
 
-test('lists consoles that are plugged in but switched off, and leaves out the soundbar and empty sockets', async () => {
+const titles = (items) => items.map((i) => i.title);
+
+test('puts the main tiles in the chosen order, and everything else under more', async () => {
   await pairUp();
-  assert.deepEqual(tv.snapshot().inputs.map((i) => i.title), ['Live TV', 'PlayStation 5', 'Switch2']);
+  assert.deepEqual(titles(tv.snapshot().strip), ['Live TV', 'Netflix', 'Disney+', 'Prime Video', 'Apple TV', 'HBO Max', 'Switch 2', 'PlayStation 5']);
+  assert.deepEqual(titles(tv.snapshot().more), ['LG Channels', 'Explore Freeview Play', 'YouTube']);
 });
 
-test('lists the inputs and apps, using the names given on the TV', async () => {
+test('leaves out the soundbar and empty sockets, but keeps a console in standby', async () => {
   await pairUp();
-  const { inputs, apps, current } = tv.snapshot();
-  assert.deepEqual(inputs, [
-    { id: 'com.webos.app.livetv', title: 'Live TV' },
-    { id: 'com.webos.app.hdmi1', title: 'PlayStation 5' },
-    { id: 'com.webos.app.hdmi3', title: 'Switch2' },
-  ]);
-  assert.deepEqual(apps.map((a) => a.title), ['Netflix', 'Disney+', 'YouTube']);
-  assert.deepEqual(current, { id: 'netflix', title: 'Netflix', kind: 'app' });
+  const all = titles([...tv.snapshot().strip, ...tv.snapshot().more]);
+  assert.ok(all.includes('Switch 2'));
+  assert.ok(!all.includes('Arc Ultra') && !all.includes('HDMI 4'));
 });
 
-test('an unplugged input is listed while it is the one on screen', async () => {
+test('says what is on screen', async () => {
+  await pairUp();
+  assert.deepEqual(tv.snapshot().current, { id: 'netflix', title: 'Netflix', kind: 'app' });
+  fake.setApp('com.webos.app.hdmi3');
+  await until(() => tv.snapshot().current.id === 'com.webos.app.hdmi3');
+  assert.deepEqual(tv.snapshot().current, { id: 'com.webos.app.hdmi3', title: 'Switch 2', kind: 'input' });
+});
+
+test('an empty socket is listed while it is the one on screen', async () => {
   await pairUp();
   fake.setApp('com.webos.app.hdmi4');
-  await until(() => tv.snapshot().current.id === 'com.webos.app.hdmi4');
-  assert.ok(tv.snapshot().inputs.some((i) => i.id === 'com.webos.app.hdmi4'));
-  assert.equal(tv.snapshot().current.kind, 'input');
+  await until(() => titles(tv.snapshot().more).includes('HDMI 4'), 'HDMI 4');
+});
+
+test('gives each tile its colour, and artwork where the TV has some', async () => {
+  await pairUp();
+  const { strip } = tv.snapshot();
+  const netflix = strip.find((i) => i.id === 'netflix');
+  assert.equal(netflix.color, '#ffffff');
+  assert.match(netflix.art, /^\/api\/tv\/art\/netflix\?v=\w+$/);
+  assert.equal(strip.find((i) => i.title === 'PlayStation 5').art, null);
+});
+
+test('fetches artwork from the TV once, then keeps it', async () => {
+  await pairUp();
+  assert.deepEqual(await tv.art('netflix'), { type: 'image/png', data: PNG });
+  await Promise.all([tv.art('netflix'), tv.art('netflix')]);
+  assert.equal(fake.artRequests.length, 1);
+});
+
+test('has no artwork for something the TV did not list', async () => {
+  await pairUp();
+  await assert.rejects(tv.art('com.evil.app'), { name: 'NoArt' });
+  assert.equal(fake.artRequests.length, 0);
+});
+
+test('refuses artwork that is not an image, and tries again next time', async () => {
+  await pairUp();
+  fake.art = () => Buffer.from('<script>alert(1)</script>');
+  await assert.rejects(tv.art('netflix'), { name: 'NoArt' });
+  fake.art = () => PNG;
+  assert.equal((await tv.art('netflix')).type, 'image/png');
+});
+
+test('only fetches artwork from the TV itself', async () => {
+  await fake.stop();
+  const elsewhere = [{ id: 'netflix', title: 'Netflix', largeIcon: 'http://localhost:1/x.png' }, { id: 'amazon', title: 'Prime Video', largeIcon: 'file:///etc/passwd' }];
+  fake = await startFakeTv({ apps: elsewhere });
+  await tv.start();
+  await tv.pair();
+  await until(() => tv.snapshot().strip.some((i) => i.id === 'netflix'), 'Netflix');
+  for (const { id } of elsewhere) {
+    assert.equal(tv.snapshot().strip.find((i) => i.id === id).art, null);
+    await assert.rejects(tv.art(id), { name: 'NoArt' });
+  }
+});
+
+test('ignores a colour that is not a plain colour', async () => {
+  await fake.stop();
+  fake = await startFakeTv({ apps: [{ id: 'netflix', title: 'Netflix', iconColor: 'red;background:url(//evil)' }] });
+  await tv.start();
+  await tv.pair();
+  await until(() => tv.snapshot().strip.some((i) => i.id === 'netflix'), 'Netflix');
+  assert.equal(tv.snapshot().strip.find((i) => i.id === 'netflix').color, null);
 });
 
 test('reports each change of what is on screen, once', async () => {
@@ -240,7 +296,7 @@ test('still follows what is on screen when the TV withholds its app list', async
   await tv.start();
   await tv.pair();
   await until(() => tv.snapshot().current?.id === 'netflix');
-  assert.deepEqual(tv.snapshot().apps, []);
+  assert.ok(!tv.snapshot().strip.some((i) => i.id === 'amazon'));
 });
 
 test('a damaged pairing file is reported and kept', async () => {

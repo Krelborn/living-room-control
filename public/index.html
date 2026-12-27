@@ -82,11 +82,35 @@ section { padding-top: 28px; }
 
 .tvhead { display: flex; align-items: center; gap: 8px; min-height: 44px; }
 .tvhead h2 { margin-right: auto; }
-.sources { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-.source { min-height: 44px; max-width: 100%; padding: 0 16px; border: 0; border-radius: 22px; background: var(--tile); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.source[aria-pressed=true] { background: var(--accent); color: var(--on-accent); font-weight: 600; }
-select.source { width: 7.4em; appearance: none; -webkit-appearance: none; font: inherit; color: inherit; cursor: pointer; }
-.follow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 10px; }
+.tiles { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 18px 14px; margin-top: 14px; }
+.tile { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: center; }
+.tile:focus-visible { outline: none; }
+.face { position: relative; display: grid; place-items: center; aspect-ratio: 5 / 3; border-radius: 14px; overflow: hidden; background: var(--face, #5a4346); color: #fff;
+  box-shadow: 0 3px 8px #0003; transition: transform .2s ease-out, box-shadow .2s ease-out; container-type: inline-size; }
+.face::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(165deg, #ffffff2e, #fff0 42%); box-shadow: inset 0 0 0 1px #0000001f, inset 0 1px 0 #ffffff38; }
+.face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.face svg { width: 44cqw; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.face b { padding: 0 8%; font-size: clamp(12px, 14cqw, 18px); font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
+.name { display: block; margin-top: 9px; font-size: 14px; line-height: 1.25; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: color .2s, transform .2s; }
+.tile[aria-pressed=true] > .face { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--accent), 0 8px 18px #0004; }
+.tile[aria-pressed=true] .name { color: var(--ink); font-weight: 600; }
+.tile:focus-visible > .face { transform: scale(1.08); box-shadow: 0 0 0 3px var(--ink), 0 14px 26px #0006; }
+.tile:focus-visible .name { color: var(--ink); transform: translateY(3px); }
+@media (hover: hover) {
+  .tile:enabled:hover > .face { transform: scale(1.08); }
+  .tile:enabled:not([aria-pressed=true]):not(:focus-visible):hover > .face { box-shadow: 0 14px 26px #0006; }
+  .tile:enabled:hover .name { color: var(--ink); transform: translateY(3px); }
+}
+.tile:active > .face { transform: scale(.97) !important; }
+.tile:disabled { cursor: default; opacity: .4; filter: grayscale(.7); }
+.folder { grid-template-columns: repeat(3, 1fr); align-content: center; gap: 6%; padding: 0 10%; background: light-dark(#dccac6, #40262a); }
+.folder .face { width: 100%; border-radius: 4px; box-shadow: none; }
+.folder .face b { display: none; }
+#moreDialog { width: min(900px, calc(100vw - 32px)); max-height: min(760px, calc(100dvh - 48px)); padding: 0 24px 24px; overflow-y: auto; overscroll-behavior: contain; }
+.morehead { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; margin: 0 -24px; padding: 16px 24px 12px; background: var(--bg); }
+#moreDialog .tiles { grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); align-items: start; margin-top: 8px; }
+#moreDialog .name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; }
+.follow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 14px; }
 .follow p { flex: 1 1 260px; color: var(--soft); }
 .follow .switch { margin: 0; gap: 14px; }
 .connect { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 6px; }
@@ -118,11 +142,13 @@ dialog input { display: block; width: 100%; height: 46px; margin-top: 6px; paddi
 dialog p { margin-top: 10px; }
 dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 20px 0 0; padding: 0; }
 [hidden] { display: none !important; }
-@media (max-width: 1040px) { .room { height: calc(clamp(200px, 62vw, 400px) + 76px); } }
+@media (max-width: 1240px) { .room { height: calc(clamp(200px, 62vw, 400px) + 66px); padding-top: 66px; } }
+@media (max-width: 1000px) { .tiles { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 @media (max-width: 760px) { .manage p { flex-basis: 100%; } }
 @media (max-width: 480px) {
-  .sources { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * max(5vw, 16px)); padding: 4px max(5vw, 16px); scrollbar-width: none; }
-  .source { flex: none; max-width: 70vw; }
+  .tiles, #moreDialog .tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 12px; }
+  #moreDialog { padding-inline: 16px; }
+  .morehead { margin-inline: -16px; padding-inline: 16px; }
   .preset:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 0; }
   .volume fieldset { gap: 8px; }
 }
@@ -194,7 +220,7 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 20px 0
       </div>
       <div class="connect" id="tvConnect"><p id="tvMessage"></p><button class="strong" id="tvPair" type="button">Connect TV</button></div>
       <div id="tvControls">
-        <div class="sources" id="sources"></div>
+        <div class="tiles" id="tiles"></div>
         <div class="follow">
           <p id="followText"></p>
           <button class="plain" id="forget" type="button">Forget</button>
@@ -251,6 +277,10 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 20px 0
 
 <p class="notice" id="notice" role="status"></p>
 
+<dialog id="moreDialog" aria-labelledby="moreTitle">
+  <div class="morehead"><h2 id="moreTitle">More apps</h2><button class="round" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
+  <div class="tiles" id="moreTiles"></div>
+</dialog>
 <dialog id="nameDialog" aria-labelledby="nameTitle">
   <form method="dialog">
     <h2 id="nameTitle"></h2>
@@ -277,7 +307,12 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 20px 0
   let queued = {};
   let sending = false;
   let edits = 0;
-  const TV_APPS = 6; // the rest go under "More apps"
+  // The TV has no artwork for these.
+  const DRAWN = {
+    'Live TV': ['#3a4a9a', '<rect x="3" y="7.5" width="18" height="12" rx="2.2"/><path d="M8 3.2l4 4.3 4-4.3M17.3 11.5v0M17.3 15v0"/>'],
+    'Switch 2': ['#e60012', '<rect x="1.5" y="6.5" width="21" height="11" rx="3"/><path d="M6.3 6.5v11M17.7 6.5v11"/><circle cx="3.9" cy="10" r=".7"/><circle cx="20.1" cy="13.6" r=".7"/>'],
+    'PlayStation 5': ['#0a4fc4', '<path d="M7.5 7h9c2.1 0 3.3 1.3 3.8 3.4l1.3 5.4c.5 2.1-2 3.2-3.2 1.6l-2.2-2.9H7.8l-2.2 2.9c-1.2 1.6-3.7.5-3.2-1.6l1.3-5.4C4.2 8.3 5.4 7 7.5 7z"/><circle cx="9.3" cy="11.7" r="1.1"/><circle cx="14.7" cy="11.7" r="1.1"/>'],
+  };
   const SHORT = 26;
 
   let drawnPresets = '';
@@ -368,6 +403,62 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 20px 0
     $('rename').hidden = $('remove').hidden = !preset;
   };
 
+  const face = ({ title, color, art }) => {
+    const box = document.createElement('span');
+    const words = document.createElement('b');
+    box.className = 'face';
+    words.textContent = title;
+    const [drawnColor, shapes] = DRAWN[title] ?? [];
+    box.style.setProperty('--face', drawnColor ?? color ?? '#5a4346');
+    if (shapes) box.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${shapes}</svg>`;
+    else if (art) {
+      const img = new Image();
+      img.alt = '';
+      img.loading = 'lazy';
+      img.addEventListener('error', () => { box.style.setProperty('--face', '#5a4346'); img.replaceWith(words); });
+      img.src = art;
+      box.append(img);
+    } else {
+      box.style.setProperty('--face', '#5a4346');
+      box.append(words);
+    }
+    return box;
+  };
+
+  const tileWith = (picture, title, chosen) => {
+    const button = document.createElement('button');
+    const name = document.createElement('span');
+    button.type = 'button';
+    button.className = 'tile';
+    button.disabled = data.tv.status !== 'on';
+    button.setAttribute('aria-pressed', chosen);
+    name.className = 'name';
+    name.textContent = title;
+    button.append(picture, name);
+    return button;
+  };
+  const tile = (item, current) => {
+    const button = tileWith(face(item), item.title, item.id === current?.id);
+    button.dataset.source = item.id;
+    return button;
+  };
+
+  // A folder showing a few of what's inside. While one of those is on screen, the folder takes its name.
+  const moreTile = ({ strip, more, current }) => {
+    const folder = document.createElement('span');
+    folder.className = 'face folder';
+    folder.append(...more.filter((i) => i.art).slice(0, 6).map(face));
+    const inside = current && current.kind !== 'home' && !strip.some((i) => i.id === current.id);
+    const button = tileWith(folder, inside ? current.title : 'More apps', !!inside);
+    button.dataset.source = 'more';
+    button.setAttribute('aria-label', inside ? `More apps, showing ${current.title}` : 'More apps');
+    button.setAttribute('aria-haspopup', 'dialog');
+    return button;
+  };
+  const drawMore = () => {
+    $('moreTiles').replaceChildren(...data.tv.more.map((item) => tile(item, data.tv.current)));
+  };
+
   const drawTv = () => {
     const { tv, presets } = data;
     $('tv').hidden = !tv;
@@ -388,32 +479,10 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 20px 0
     $('tvName').textContent = tv.name ?? '';
     if (!paired) return;
 
-    const shown = tv.apps.slice(0, TV_APPS);
-    const rest = tv.apps.slice(TV_APPS);
-    if (current?.kind === 'app' && !shown.some((a) => a.id === current.id)) shown.push(current);
     const focused = document.activeElement?.dataset?.source;
-    const scrolled = $('sources').scrollLeft;
-    $('sources').replaceChildren(...[...tv.inputs, ...shown].map(({ id, title }) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'source';
-      button.dataset.source = id;
-      button.disabled = status !== 'on';
-      button.setAttribute('aria-pressed', id === current?.id);
-      button.textContent = title;
-      return button;
-    }));
-    if (rest.length) {
-      const more = document.createElement('select');
-      more.className = 'source';
-      more.id = 'moreApps';
-      more.disabled = status !== 'on';
-      more.setAttribute('aria-label', 'More apps');
-      more.append(new Option('More apps', ''), ...rest.map(({ id, title }) => new Option(title, id)));
-      $('sources').append(more);
-    }
-    $('sources').scrollLeft = scrolled;
-    if (focused) $('sources').querySelector(`[data-source="${CSS.escape(focused)}"]`)?.focus();
+    $('tiles').replaceChildren(...tv.strip.map((item) => tile(item, current)), moreTile(tv));
+    if ($('moreDialog').open) drawMore();
+    if (focused) document.querySelector(`.tile[data-source="${CSS.escape(focused)}"]`)?.focus();
 
     const remembered = presets.find((p) => p.id === follow.preset);
     $('follow').checked = follow.on;
@@ -577,11 +646,16 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 20px 0
     drawnTv = '';
     tvAct('POST', '/api/tv/pair');
   });
-  $('sources').addEventListener('click', (e) => {
+  const openSource = (e) => {
     const id = e.target.closest('[data-source]')?.dataset.source;
-    if (id && id !== data.tv.current?.id) tvAct('POST', '/api/tv/open', { id });
-  });
-  $('sources').addEventListener('change', (e) => { if (e.target.value) tvAct('POST', '/api/tv/open', { id: e.target.value }); });
+    if (!id) return;
+    if (id === 'more') { drawMore(); $('moreDialog').showModal(); return; }
+    $('moreDialog').close();
+    if (id !== data.tv.current?.id) tvAct('POST', '/api/tv/open', { id });
+  };
+  $('tiles').addEventListener('click', openSource);
+  $('moreTiles').addEventListener('click', openSource);
+  $('moreDialog').addEventListener('click', (e) => { if (e.target === $('moreDialog')) $('moreDialog').close(); });
   $('tvPlay').addEventListener('click', () => tvAct('POST', '/api/tv/media', { action: 'play' }));
   $('tvPause').addEventListener('click', () => tvAct('POST', '/api/tv/media', { action: 'pause' }));
   $('tvPower').addEventListener('click', () => tvAct('POST', '/api/tv/power', { on: data.tv.status !== 'on' }));

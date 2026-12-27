@@ -1,30 +1,46 @@
 // A stand-in for the LG TV that speaks the same local protocol, including the on-screen pairing request.
+import { createServer } from 'node:http';
 import { WebSocketServer } from 'ws';
 
 const SSAP = 'ssap://';
+// In the order a real LG G1 lists them.
 export const APPS = [
-  { id: 'netflix', title: 'Netflix' },
-  { id: 'com.disney.disneyplus-prod', title: 'Disney+' },
-  { id: 'com.webos.app.livetv', title: 'Live TV' },
-  { id: 'youtube.leanback.v4', title: 'YouTube' },
+  { id: 'com.fvp.fve', title: 'Explore Freeview Play', iconColor: '#0c101c' },
+  { id: 'amazon', title: 'Prime Video', iconColor: '#0578ff' },
+  { id: 'com.disney.disneyplus-prod', title: 'Disney+', iconColor: '#054553' },
+  { id: 'netflix', title: 'Netflix', iconColor: '#ffffff' },
+  { id: 'com.apple.appletv', title: 'Apple TV', iconColor: '#000000' },
+  { id: 'com.wbd.stream', title: 'HBO Max', iconColor: '#00030c' },
+  { id: 'youtube.leanback.v4', title: 'YouTube', iconColor: '#ffffff' },
+  { id: 'lgchannels.uk', title: 'LG Channels', iconColor: '#ffffff' },
 ];
+// The smallest thing that is recognisably a PNG.
+export const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
 export const MORE_APPS = ['Prime Video', 'BBC iPlayer', 'ITVX', 'Apple TV', 'Channel 4', 'Spotify'].map((title) => ({ id: title.toLowerCase().replace(/\W+/g, '.'), title }));
-const INPUTS = [
+export const INPUTS = [
   // As a real LG G1 reports them: a console that is on, the soundbar, a console in standby, and an empty socket.
   { id: 'HDMI_1', label: 'PlayStation 5', appId: 'com.webos.app.hdmi1', connected: true, hdmiPlugIn: true, subList: [{ osdName: 'PlayStation 5', cecpDevType: 4 }] },
   { id: 'HDMI_2', label: 'Arc Ultra', appId: 'com.webos.app.hdmi2', connected: true, hdmiPlugIn: true, subList: [{ osdName: 'Arc Ultra', cecpDevType: 5 }] },
   { id: 'HDMI_3', label: 'Switch2 Game Console', appId: 'com.webos.app.hdmi3', connected: false, hdmiPlugIn: true, subList: [{ brandName: 'Switch2' }] },
   { id: 'HDMI_4', label: 'HDMI 4', appId: 'com.webos.app.hdmi4', connected: false, hdmiPlugIn: false, subList: [] },
+  { id: 'MVPD_IP-lgchannels.uk', label: 'LG Channels', appId: 'lgchannels.uk', connected: true, subList: [] },
 ];
 
-export async function startFakeTv({ port = 0, answer = 'accept', deny = [], apps = APPS } = {}) {
-  const server = new WebSocketServer({ port, host: '127.0.0.1' });
-  await new Promise((done) => server.on('listening', done));
+export async function startFakeTv({ port = 0, answer = 'accept', deny = [], apps = APPS, inputs = INPUTS, art = () => PNG } = {}) {
+  const http = createServer((req, res) => {
+    tv.artRequests.push(req.url);
+    const image = tv.art(decodeURIComponent(req.url.split('/')[2]));
+    res.writeHead(image ? 200 : 404).end(image); // like the real TV, it doesn't say what type it is
+  });
+  await new Promise((done) => http.listen(port, '127.0.0.1', done));
+  const server = new WebSocketServer({ server: http });
+  const { port: opened } = http.address();
+  const withArt = (app) => ({ largeIcon: `http://127.0.0.1:${opened}/resources/${encodeURIComponent(app.id)}/large.png`, ...app });
   const tv = {
-    answer, deny, app: 'netflix', power: { state: 'Active' },
+    answer, deny, art, artRequests: [], app: 'netflix', power: { state: 'Active' },
     requests: [], registrations: [], keys: new Set(), prompts: 0,
-    port: server.address().port,
-    url: `ws://127.0.0.1:${server.address().port}`,
+    port: opened,
+    url: `ws://127.0.0.1:${opened}`,
   };
   const watchers = new Set();
   const tell = (path) => { for (const w of watchers) if (w.path === path) w.send(); };
@@ -32,8 +48,8 @@ export async function startFakeTv({ port = 0, answer = 'accept', deny = [], apps
   const read = {
     'com.webos.applicationManager/getForegroundAppInfo': () => ({ appId: tv.app }),
     'com.webos.service.tvpower/power/getPowerState': () => tv.power,
-    'com.webos.applicationManager/listLaunchPoints': () => ({ launchPoints: apps }),
-    'tv/getExternalInputList': () => ({ devices: INPUTS }),
+    'com.webos.applicationManager/listLaunchPoints': () => ({ launchPoints: apps.map(withArt) }),
+    'tv/getExternalInputList': () => ({ devices: inputs }),
     'com.webos.service.connectionmanager/getinfo': () => ({ wiredInfo: { macAddress: '10:20:30:40:50:60' }, wifiInfo: { macAddress: 'a0:b0:c0:d0:e0:f0' } }),
   };
   const act = {
@@ -84,7 +100,7 @@ export async function startFakeTv({ port = 0, answer = 'accept', deny = [], apps
   tv.sendRaw = (text) => { for (const ws of server.clients) ws.send(text); };
   tv.drop = () => { for (const ws of server.clients) ws.terminate(); };
   tv.connections = () => server.clients.size;
-  tv.stop = () => new Promise((done) => { tv.drop(); server.close(done); });
+  tv.stop = () => new Promise((done) => { tv.drop(); server.close(); http.close(done); http.closeAllConnections(); });
   return tv;
 }
 

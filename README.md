@@ -23,6 +23,7 @@ With `npm run lan`, anyone on your Wi-Fi can open the dashboard. There is no pas
 
 Press **Connect TV** and accept the request on the TV with the remote. This works with LG webOS TVs.
 
+- The main tiles and their order are set at the top of `lib/tiles.mjs`. Everything else is under **More apps**. Logos and colours come from the TV itself.
 - The preset you pick while watching an app or input is remembered for it, and comes back about two seconds after you return to it.
 - The sound is left alone on the home screen, on anything with no remembered preset, and while the speaker is playing something other than the TV.
 - Moving a sound control or picking a preset just after switching stops the restore. Unsaved changes are not remembered.
@@ -43,6 +44,7 @@ Press **Connect TV** and accept the request on the TV with the remote. This work
 - `lib/sonos.mjs`: finding the speaker, reading and changing its settings
 - `lib/presets.mjs`: the built-in presets and saved ones
 - `lib/tv.mjs`: finding, pairing with and controlling the TV
+- `lib/tiles.mjs`, `lib/art.mjs`: the order of the TV tiles, and fetching their artwork
 - `lib/follow.mjs`: remembering a preset for each app or input
 - `lib/ssdp.mjs`, `lib/store.mjs`: searching the network, saving files
 - `lib/app.mjs`: the web server
