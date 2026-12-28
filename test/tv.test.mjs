@@ -23,7 +23,7 @@ const make = (options = {}) => createTv({
   ...options,
 });
 const status = (want) => until(() => tv.snapshot().status === want, `status ${want}, last ${JSON.stringify(tv.snapshot())}`);
-const pairUp = async () => { await tv.start(); await tv.pair(); await status('on'); await until(() => tv.snapshot().strip.length === 8, 'the tiles'); };
+const pairUp = async () => { await tv.start(); await tv.pair(); await status('on'); await until(() => tv.snapshot().strip.length === 9, 'the tiles'); };
 
 beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), 'tv-'));
@@ -129,8 +129,19 @@ const titles = (items) => items.map((i) => i.title);
 
 test('puts the main tiles in the chosen order, and everything else under more', async () => {
   await pairUp();
-  assert.deepEqual(titles(tv.snapshot().strip), ['Live TV', 'Netflix', 'Disney+', 'Prime Video', 'Apple TV', 'HBO Max', 'Switch 2', 'PlayStation 5']);
-  assert.deepEqual(titles(tv.snapshot().more), ['LG Channels', 'Explore Freeview Play', 'YouTube']);
+  assert.deepEqual(titles(tv.snapshot().strip), ['Live TV', 'Netflix', 'YouTube', 'Disney+', 'Prime Video', 'Apple TV', 'HBO Max', 'Switch 2', 'PlayStation 5']);
+  assert.deepEqual(titles(tv.snapshot().more), ['LG Channels', 'Explore Freeview Play']);
+});
+
+test('shows the tiles chosen in the file', async () => {
+  const tilesFile = join(dir, 'tiles.json');
+  await writeFile(tilesFile, '["YouTube", "PlayStation 5"]');
+  tv = make({ tilesFile });
+  await tv.start();
+  await tv.pair();
+  await until(() => tv.snapshot().strip.length === 2, 'the tiles');
+  assert.deepEqual(titles(tv.snapshot().strip), ['YouTube', 'PlayStation 5']);
+  assert.ok(titles(tv.snapshot().more).includes('Netflix'));
 });
 
 test('leaves out the soundbar and empty sockets, but keeps a console in standby', async () => {

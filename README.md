@@ -23,7 +23,7 @@ To keep it running all the time, and to use it from your phone, see [Running the
 
 Press **Connect TV** and accept the request on the TV with the remote. This works with LG webOS TVs.
 
-- The main tiles and their order are set at the top of `lib/tiles.mjs`. Everything else is under **More apps**. Logos and colours come from the TV itself.
+- The main tiles and their order are set in `data/tiles.json` (see [Choosing the main tiles](#choosing-the-main-tiles)). Everything else is under **More apps**. Logos and colours come from the TV itself.
 - While Live TV is on, the page shows the channel and programme. Both come from the TV's own guide, so nothing is looked up online.
 - The preset you pick while watching an app or input is remembered for it, and comes back about two seconds after you return to it.
 - The sound is left alone on the home screen, on anything with no remembered preset, and while the speaker is playing something other than the TV.
@@ -33,6 +33,16 @@ Press **Connect TV** and accept the request on the TV with the remote. This work
 - To turn the TV on from the dashboard, the TV must allow being turned on over Wi-Fi in its own settings.
 
 `data/tv.json` holds the pairing key, and `data/sources.json` what is remembered. Neither is in git. The TV signs its own security certificate, so the connection is encrypted but the TV's identity isn't checked.
+
+### Choosing the main tiles
+
+The first run creates `data/tiles.json`, a list of names in the order they appear:
+
+```json
+["Live TV", "Netflix", "YouTube", "Switch 2"]
+```
+
+Edit it, then restart the dashboard. Use the names shown on the page; capitals don't matter. The TV's own id for an app, such as `youtube.leanback.v4`, works too. Names the TV doesn't have are skipped. If the file has a mistake in it, the log says so and the usual tiles are shown until it is fixed. Delete the file to go back to the usual tiles.
 
 ## Settings
 
@@ -45,7 +55,7 @@ Press **Connect TV** and accept the request on the TV with the remote. This work
 - `lib/sonos.mjs`: finding the speaker, reading and changing its settings
 - `lib/presets.mjs`: the built-in presets and saved ones
 - `lib/tv.mjs`: finding, pairing with and controlling the TV
-- `lib/tiles.mjs`, `lib/art.mjs`: the order of the TV tiles, and fetching their artwork
+- `lib/tiles.mjs`, `lib/art.mjs`: choosing and ordering the TV tiles, and fetching their artwork
 - `lib/live.mjs`: tidying up channel and programme details
 - `lib/follow.mjs`: remembering a preset for each app or input
 - `lib/ssdp.mjs`, `lib/store.mjs`: searching the network, saving files

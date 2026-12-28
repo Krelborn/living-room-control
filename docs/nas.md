@@ -33,6 +33,14 @@ If the TV shows a request, accept it with the remote.
 
 Copy what's inside the folder, not the folder itself. Replacing the whole folder would delete `data`, and your presets with it.
 
+## Choose the main tiles
+
+1. Open `docker/living-room-control/data/tiles.json` on the NAS. It appears the first time the dashboard runs.
+2. Put the names in the order you want, as shown on the dashboard. Anything left out goes under **More apps**.
+3. In Container Manager, restart the project. It doesn't need building again, and updates leave this file alone.
+
+If the NAS won't let you save the file, edit a copy on your computer, then copy it into `data` and choose **Replace**.
+
 ## Good to know
 
 - Anyone on your Wi-Fi can use the dashboard, and there is no password. Don't forward port 8420 on your router or publish it through the NAS's remote access.
