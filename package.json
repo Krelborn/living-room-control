@@ -9,8 +9,8 @@
   },
   "scripts": {
     "start": "node server.mjs",
-    "lan": "node server.mjs --lan",
     "demo": "node test/demo.mjs",
+    "build": "node scripts/build.mjs",
     "test": "node --test test/*.test.mjs"
   },
   "dependencies": {

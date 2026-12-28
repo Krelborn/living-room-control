@@ -1,0 +1,7 @@
+# Only what the app needs to run goes into the image, so saved presets and the TV's pairing key never do.
+*
+!package.json
+!package-lock.json
+!server.mjs
+!lib
+!public
