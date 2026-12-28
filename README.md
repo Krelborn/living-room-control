@@ -7,11 +7,11 @@ Run `npm install` once, then:
 | Command | What it does |
 | --- | --- |
 | `npm start` | Runs the dashboard at http://localhost:8420, for this computer only |
-| `npm run lan` | The same, and prints an address your phone can open on the same Wi-Fi |
 | `npm run demo` | Runs against a simulated speaker and TV at http://localhost:8421 |
+| `npm run build` | Makes `dist/living-room-control`, ready to copy to a NAS |
 | `npm test` | Runs the tests (they never touch the real speakers or TV) |
 
-With `npm run lan`, anyone on your Wi-Fi can open the dashboard. There is no password, as with the Sonos app, so they can control the sound and the TV.
+To keep it running all the time, and to use it from your phone, see [Running the dashboard on a Synology NAS](docs/nas.md). While it runs there, use `npm run demo` rather than `npm start` to work on it: two real copies would both switch presets.
 
 ## Presets
 
@@ -49,6 +49,8 @@ Press **Connect TV** and accept the request on the TV with the remote. This work
 - `lib/live.mjs`: tidying up channel and programme details
 - `lib/follow.mjs`: remembering a preset for each app or input
 - `lib/ssdp.mjs`, `lib/store.mjs`: searching the network, saving files
+- `Dockerfile`, `docker-compose.yml`: running it on a NAS
+- `scripts/build.mjs`: gathering the files for the NAS
 - `lib/app.mjs`: the web server
 - `public/index.html`: the page
 

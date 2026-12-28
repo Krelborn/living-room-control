@@ -1,0 +1,22 @@
+# Runs the dashboard on a Synology NAS with Container Manager. The steps are in docs/nas.md.
+services:
+  dashboard:
+    container_name: living-room-dashboard
+    image: living-room-dashboard
+    build: .
+    # Finding the speakers and TV only works on the NAS's own network connection.
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      # The TV gives programme times in local time.
+      TZ: Europe/London
+    volumes:
+      # Presets, what is remembered for each app, and the TV pairing. This folder has to exist.
+      - ./data:/app/data
+    # It needs no special powers, apart from writing to a folder that belongs to a NAS user.
+    cap_drop:
+      - ALL
+    cap_add:
+      - DAC_OVERRIDE
+    security_opt:
+      - no-new-privileges:true

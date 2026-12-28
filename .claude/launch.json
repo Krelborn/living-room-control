@@ -1,7 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    { "name": "dashboard", "runtimeExecutable": "node", "runtimeArgs": ["server.mjs", "--lan"], "port": 8420 },
+    { "name": "dashboard", "runtimeExecutable": "node", "runtimeArgs": ["server.mjs"], "port": 8420 },
     { "name": "demo", "runtimeExecutable": "node", "runtimeArgs": ["test/demo.mjs"], "port": 8421 }
   ]
 }

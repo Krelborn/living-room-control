@@ -2,7 +2,7 @@
 import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createApp } from '../lib/app.mjs';
+import { createApp, stopOnSignal } from '../lib/app.mjs';
 import { createLink } from '../lib/sonos.mjs';
 import { startFakeSpeaker } from './fake-speaker.mjs';
 import { APPS, MORE_APPS, startFakeTv, until } from './fake-tv.mjs';
@@ -11,7 +11,7 @@ const port = Number(process.env.PORT ?? 8421);
 const speaker = await startFakeSpeaker();
 const tv = await startFakeTv({ answer: 'wait', apps: [...APPS, ...MORE_APPS] });
 const dir = await mkdtemp(join(tmpdir(), 'living-room-demo-'));
-createApp({
+const app = createApp({
   link: createLink(async () => ({ host: speaker.host, room: 'Living Room', model: 'Arc Ultra (simulated)' })),
   presetsFile: join(dir, 'presets.json'),
   hosts: ['localhost', '127.0.0.1'],
@@ -27,4 +27,6 @@ createApp({
     },
   },
   follow: { file: join(dir, 'sources.json') },
-}).listen(port, '127.0.0.1', () => console.log(`Demo dashboard: http://localhost:${port}`));
+});
+stopOnSignal(app);
+app.listen(port, '127.0.0.1', () => console.log(`Demo dashboard: http://localhost:${app.address().port}`));
