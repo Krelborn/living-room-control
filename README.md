@@ -15,7 +15,7 @@ To keep it running all the time, and to use it from your phone, see [Running the
 
 ## On a phone
 
-The page has three tabs, **TV**, **Sound** and **Guide**, with the volume above them on each. A computer or Chromebook shows it all on one page.
+The page has four tabs, **TV**, **Remote**, **Sound** and **Guide**, with the volume above them on each. A computer or Chromebook shows it all on one page.
 
 - Sliders move by as much as your finger does, from anywhere along them. Tapping one does nothing, so a stray touch can't make it loud.
 - Hold **−** or **+** to keep changing the volume.
@@ -41,6 +41,14 @@ Press **Connect TV** and accept the request on the TV with the remote. This work
 - To turn the TV on from the dashboard, the TV must allow being turned on over Wi-Fi in its own settings.
 
 `data/tv.json` holds the pairing key, and `data/sources.json` what is remembered. Neither is in git. The TV signs its own security certificate, so the connection is encrypted but the TV's identity isn't checked.
+
+### Remote
+
+**Remote** moves around inside the TV's apps: arrows, OK, Back, Home, Play and Pause. Hold an arrow to keep going.
+
+- On a phone it's a tab. On a computer it's a small panel that stays open while you use the rest of the page. Click the panel and the arrow keys, Enter (OK) and Backspace (Back) work too. Escape closes it.
+- A TV connected before the remote was added needs to accept one more request. Press **Allow remote**, then accept it on the TV. Until then, and if it's declined, everything else carries on as before.
+- It can't type, so searching means using the app's own on-screen keyboard. It may not control a console or streaming box.
 
 ### TV guide
 

@@ -177,9 +177,34 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 20px 0
   .slide input { pointer-events: none; }
   .volume .slide { touch-action: none; }
 }
-#quieter, #louder { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+#quieter, #louder, .pad button { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 
 .dock, .watching { display: none; }
+
+/* The remote: a floating panel on a computer, a tab on a phone. */
+.remote { --pad: 176px; position: fixed; z-index: 3; right: max(20px, env(safe-area-inset-right)); bottom: 20px; width: 260px; max-height: calc(100dvh - 40px); padding: 10px 16px 14px; overflow-y: auto; border: 1px solid var(--line); border-radius: 20px; background: var(--bg); box-shadow: 0 12px 40px #0004; }
+.remote:focus { outline: none; }
+.remote:focus-within { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 12px 40px #0004; } /* the keyboard is working the TV */
+.remotehead { display: flex; align-items: center; gap: 8px; min-height: 44px; margin-bottom: 8px; }
+.remotehead h2 { flex: 1; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#remotePower { display: none; }
+.pad { position: relative; display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); width: var(--pad); aspect-ratio: 1; margin: 0 auto; border-radius: 50%; overflow: hidden; background: var(--tile); }
+.pad button { display: grid; place-items: center; padding: 0; border: 0; background: none; transition: background-color .16s; }
+.pad svg, .keys svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pad svg { width: calc(var(--pad) * .15); }
+/* Each arrow is a quarter of the ring, with OK over the middle. */
+.pad [data-button=up] { grid-area: 1 / 1 / 4 / 4; clip-path: polygon(0 0, 100% 0, 50% 50%); place-items: start center; padding-top: 9%; }
+.pad [data-button=down] { grid-area: 1 / 1 / 4 / 4; clip-path: polygon(0 100%, 100% 100%, 50% 50%); place-items: end center; padding-bottom: 9%; }
+.pad [data-button=left] { grid-area: 1 / 1 / 4 / 4; clip-path: polygon(0 0, 0 100%, 50% 50%); place-items: center start; padding-left: 9%; }
+.pad [data-button=right] { grid-area: 1 / 1 / 4 / 4; clip-path: polygon(100% 0, 100% 100%, 50% 50%); place-items: center end; padding-right: 9%; }
+.pad [data-button=ok] { grid-area: 2 / 2; z-index: 1; margin: -7%; border-radius: 50%; background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 4px var(--bg); font-size: calc(var(--pad) * .1); font-weight: 600; }
+.keys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.keys button { display: grid; place-items: center; align-content: center; gap: 1px; min-height: 52px; padding: 0; border: 0; border-radius: 14px; background: var(--tile); font-size: 12px; line-height: 1.2; transition: background-color .16s, transform .12s; }
+.keys svg { width: 22px; height: 22px; }
+.remote .hint { text-align: center; font-size: 12px; }
+.remoteask { text-align: center; padding: 8px 0 6px; }
+.remoteask .strong { margin-top: 14px; }
+.wrap:has(~ .remote:not([hidden])) { padding-bottom: 400px; } /* so nothing is stuck behind the panel */
 
 /* Feedback: controls brighten a little under the mouse and give a little when pressed. */
 :root {
@@ -212,6 +237,8 @@ input[type=range]::-moz-range-thumb { transition: transform .14s, box-shadow .14
   input[type=range]:enabled:hover { --rail: var(--line-hover); }
   input[type=range]:enabled:hover::-webkit-slider-thumb { box-shadow: 0 1px 4px #0005, 0 0 0 6px var(--halo); }
   input[type=range]:enabled:hover::-moz-range-thumb { box-shadow: 0 1px 4px #0005, 0 0 0 6px var(--halo); }
+  .pad button:enabled:hover, .keys button:enabled:hover { background: var(--tile-hover); }
+  .pad [data-button=ok]:enabled:hover { background: var(--accent-hover); }
   dialog input:hover { border-color: var(--line-hover); }
 }
 
@@ -219,6 +246,11 @@ input[type=range]::-moz-range-thumb { transition: transform .14s, box-shadow .14
 .round[aria-pressed=true]:enabled:active { background: var(--accent-hover); }
 .plain:enabled:active { background: var(--tile-press); transform: scale(.97); }
 .strong:enabled:active { transform: scale(.97); }
+.pad button:enabled:is(:active, .pressed), .keys button:enabled:is(:active, .pressed) { background: var(--tile-press); }
+.keys button:enabled:is(:active, .pressed) { transform: scale(.95); }
+.pad [data-button=ok]:enabled:is(:active, .pressed) { background: var(--accent-hover); }
+.pad button:focus-visible { outline: none; background: var(--tile-press); }
+.pad [data-button=ok]:focus-visible { outline: 3px solid var(--ink); outline-offset: -5px; background: var(--accent); }
 .preset:enabled:active { transform: scale(.975); box-shadow: none; }
 .preset:not([aria-pressed=true]):enabled:active { background: var(--tile-press); }
 .preset.edited:enabled:active { box-shadow: inset 0 0 0 3px var(--accent); }
@@ -307,7 +339,7 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
   .volume fieldset { gap: 8px; }
 }
 
-/* Phones: three tabs, with the volume always above them. The script uses the same query. */
+/* Phones: four tabs, with the volume always above them. The script uses the same query. */
 @media (max-width: 640px), (max-height: 500px) and (pointer: coarse) {
   :root { --bar: 60px; --tabs: 54px; --dock: calc(var(--bar) + var(--tabs) + env(safe-area-inset-bottom)); }
   html:has(dialog[open]) { overflow: hidden; }
@@ -340,13 +372,22 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
   .tvhead { padding-top: 12px; }
   .tvhead h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .watching { display: inline; }
-  .unwatched, #openGuide, #closeGuide { display: none; }
+  .unwatched, #openGuide, #closeGuide, #openRemote, #closeRemote, .remote .typing { display: none; }
   #tv { padding-top: 0; }
   .tiles { gap: 14px var(--gap); margin-top: 10px; }
   .name { margin-top: 6px; }
 
   .guide { height: calc(100dvh - var(--dock)); padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
   .sheet { padding-bottom: 0; }
+
+  .remote, .remote:focus-within { --pad: min(74vw, 300px, 100dvh - var(--dock) - env(safe-area-inset-top) - 190px); position: static; display: flex; flex-direction: column; width: auto; height: calc(100dvh - var(--dock)); max-height: none; padding: calc(12px + env(safe-area-inset-top)) var(--edge) 20px; border: 0; border-radius: 0; box-shadow: none; }
+  .remotehead h2 { font-size: 22px; }
+  #remotePower { display: grid; }
+  #remoteKeys { margin-top: auto; }
+  .keys { gap: 10px; margin-top: 22px; }
+  .keys button { min-height: 60px; }
+  .remoteask { margin: auto; max-width: 320px; }
+  .wrap:has(~ .remote:not([hidden])) { padding-bottom: calc(var(--dock) + 24px); }
 
   dialog, #moreDialog, #showDialog { width: 100%; max-width: 100%; max-height: calc(100dvh - 40px - env(safe-area-inset-top) - var(--keyboard, 0px)); margin: auto 0 var(--keyboard, 0px); padding-bottom: calc(20px + env(safe-area-inset-bottom)); border-radius: 20px 20px 0 0; overflow-y: auto; overscroll-behavior: contain; }
   dialog[open] { animation: rise .24s cubic-bezier(.2, .8, .3, 1); }
@@ -358,7 +399,12 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
   :root { --dock: calc(var(--bar) + env(safe-area-inset-bottom)); }
   .dock { flex-direction: row; align-items: center; gap: 16px; }
   .dock .volume { flex: 1; }
-  .tabs { flex: 0 0 210px; }
+  .tabs { flex: 0 0 270px; }
+  .remote, .remote:focus-within { --pad: min(230px, 100dvh - var(--dock) - env(safe-area-inset-top) - 32px); padding-bottom: 12px; }
+  .remotehead { position: absolute; left: var(--edge); width: calc(50% - var(--pad) / 2 - var(--edge) - 16px); }
+  #remoteKeys { display: flex; align-items: center; justify-content: center; margin: auto 0; }
+  .pad { margin: 0 auto; }
+  .keys { position: absolute; right: var(--edge); grid-template-columns: repeat(2, 72px); margin: 0; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
@@ -409,6 +455,7 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
   <fieldset disabled class="tvhead" id="tvHead" data-on="tv" aria-labelledby="tvTitle" hidden>
     <h2 id="tvTitle"><span class="unwatched">TV</span><span class="watching" id="tvWatching">TV</span></h2>
     <button class="plain" id="openGuide" type="button">TV guide</button>
+    <button class="plain" id="openRemote" type="button" aria-expanded="false" aria-controls="remote">Remote</button>
     <button class="round" id="tvPlay" type="button" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></button>
     <button class="round" id="tvPause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6v12M15.5 6v12"/></svg></button>
     <button class="round" id="tvPower" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v8M7.5 7a7 7 0 1 0 9 0"/></svg></button>
@@ -504,9 +551,39 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
   <div class="grid" id="grid"></div>
 </main>
 
+<aside class="remote" id="remote" tabindex="-1" aria-labelledby="remoteTitle" hidden>
+  <div class="remotehead">
+    <h2 id="remoteTitle">Remote</h2>
+    <fieldset disabled><button class="round" id="remotePower" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v8M7.5 7a7 7 0 1 0 9 0"/></svg></button></fieldset>
+    <button class="round" id="closeRemote" type="button" aria-label="Close the remote"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+  </div>
+  <div class="remoteask" id="remoteAsk" hidden>
+    <p id="remoteMessage" role="status"></p>
+    <fieldset disabled><button class="strong" id="remoteAllow" type="button">Allow remote</button></fieldset>
+    <p class="hint" id="remoteHint">Everything else keeps working in the meantime.</p>
+  </div>
+  <fieldset disabled id="remoteKeys" aria-label="Remote buttons">
+    <div class="pad">
+      <button type="button" data-button="up" aria-label="Up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14.5l6-6 6 6"/></svg></button>
+      <button type="button" data-button="left" aria-label="Left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button>
+      <button type="button" data-button="ok">OK</button>
+      <button type="button" data-button="right" aria-label="Right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button>
+      <button type="button" data-button="down" aria-label="Down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button>
+    </div>
+    <div class="keys">
+      <button type="button" data-button="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5L4.5 9.5l4 4M4.5 9.5H15a4.5 4.5 0 0 1 0 9h-4"/></svg>Back</button>
+      <button type="button" data-button="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5L12 4.5l8 7M6.5 9.5v10h11v-10"/></svg>Home</button>
+      <button type="button" data-media="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>Play</button>
+      <button type="button" data-media="pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6v12M15.5 6v12"/></svg>Pause</button>
+    </div>
+    <p class="hint typing">Arrows, Enter and Backspace work too</p>
+  </fieldset>
+</aside>
+
 <div class="dock" id="dock">
   <nav class="tabs" aria-label="Sections">
     <button type="button" data-go="tv"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M8.5 20.5h7"/></svg>TV</button>
+    <button type="button" data-go="remote" id="remoteTab" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="3"/><circle cx="12" cy="8" r="2"/><path d="M12 13.5v0M12 17v0"/></svg>Remote</button>
     <button type="button" data-go="sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v8M6 16v4M12 4v3M12 11v9M18 4v10M18 18v2M3.8 14h4.4M9.8 9h4.4M15.8 16h4.4"/></svg>Sound</button>
     <button type="button" data-go="guide" id="guideTab" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8.5 5v14M8.5 12H21M14.5 5v7"/></svg>Guide</button>
   </nav>
@@ -763,7 +840,8 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
   const drawTv = () => {
     const { tv, presets, problem } = data;
     $('tv').hidden = $('tvHead').hidden = !tv;
-    $('guideTab').hidden = !['on', 'off'].includes(tv?.status);
+    $('guideTab').hidden = $('remoteTab').hidden = $('openRemote').hidden = !['on', 'off'].includes(tv?.status);
+    drawRemote();
     $('tvFoot').hidden = !tv || !['on', 'off'].includes(tv.status);
     if (!tv) return;
     const signature = JSON.stringify([tv, problem, presets.map((p) => [p.id, p.name])]);
@@ -796,6 +874,26 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
       : !current || current.kind === 'home' ? 'Open something to watch, then pick a preset to have it remembered.'
       : remembered ? `${current.title} brings back ${remembered.name}.`
       : `Pick a preset while watching ${current.title} and it will come back each time.`;
+  };
+
+  // The remote needs a permission that TVs connected before it haven't given.
+  const drawRemote = () => {
+    const { status, remote, live, current } = data.tv ?? {};
+    const [on, off] = [status === 'on', status === 'off'];
+    const ready = remote?.status === 'ready' && (on || off);
+    const asking = remote?.status === 'asking';
+    $('remoteTitle').textContent = on ? live?.channel ?? current?.title ?? 'Remote' : off ? 'TV off' : 'Remote';
+    $('remotePower').hidden = !on && !off;
+    $('remotePower').setAttribute('aria-label', on ? 'Turn TV off' : 'Turn TV on');
+    $('remoteKeys').hidden = !ready;
+    $('remoteAsk').hidden = ready;
+    $('remoteAllow').hidden = !on || asking;
+    $('remoteHint').hidden = !on;
+    const message = !on && !off ? 'Connect your TV first, on the TV page.'
+      : asking ? 'Look at your TV and accept the request with its own remote.'
+      : off ? 'Turn the TV on to allow the remote.'
+      : `${remote?.problem ? `${remote.problem} ` : ''}Your TV needs to give permission for the remote. A request will appear on its screen.`;
+    if ($('remoteMessage').textContent !== message) $('remoteMessage').textContent = message;
   };
 
   const chosenPreset = () => data.presets.find((p) => p.id === data.active?.id);
@@ -967,8 +1065,9 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
   };
   setInterval(() => { if (guide.open) markTime(); }, 20_000);
 
-  // The page has three parts: tv, sound and guide. A computer shows the first two together.
-  const TABS = ['tv', 'sound', 'guide'];
+  // The page has four parts. A computer shows tv and sound together, with the remote floating over them.
+  const TABS = ['tv', 'remote', 'sound', 'guide'];
+  let floating = false; // whether a computer has the remote open
   const tops = {}; // how far down each part was left
   let tab = null;
   const tabNow = () => TABS.find((name) => location.hash === `#${name}`) ?? 'tv';
@@ -984,8 +1083,8 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
       if (button.dataset.go === tab) button.setAttribute('aria-current', 'page'); else button.removeAttribute('aria-current');
     }
     guide.open = open;
-    $('guide').hidden = !open;
-    $('main').hidden = $('room').hidden = open;
+    if (tab === 'remote') floating = true; // for a computer opening a phone's address
+    place();
     document.title = open ? 'TV guide' : 'Living room control';
     for (const dialog of document.querySelectorAll('dialog[open]')) dialog.close('');
     clearTimeout(guide.timer);
@@ -996,7 +1095,23 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
     tint();
   };
 
-  // Going back from Sound or the guide always returns to the TV.
+  const place = () => {
+    const alone = phone.matches && tab === 'remote';
+    $('guide').hidden = tab !== 'guide';
+    $('main').hidden = $('room').hidden = tab === 'guide' || alone;
+    $('remote').hidden = phone.matches ? !alone : tab === 'guide' || !floating;
+    $('openRemote').setAttribute('aria-expanded', floating);
+  };
+  const float = (open) => {
+    floating = open;
+    place();
+    $(open ? 'remote' : 'openRemote').focus({ preventScroll: true });
+    // The volume and power are the likeliest things to want next, so they shouldn't open up behind the panel.
+    const over = open ? $('volumeBar').getBoundingClientRect().bottom - $('remote').getBoundingClientRect().top : 0;
+    if (over > 0) scrollBy({ top: over, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+
+  // Going back from the other tabs or the guide always returns to the TV.
   const go = (next) => {
     if (next === tab) return scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     tops[tab] = scrollY;
@@ -1016,6 +1131,7 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
   // On a phone the volume lives above the tabs, so it's there on all of them.
   const arrange = () => {
     if (phone.matches) $('dock').prepend($('volumeBar')); else $('tvHead').after($('volumeBar'));
+    place();
     if (data && tab !== 'guide') draw();
   };
   phone.addEventListener('change', arrange);
@@ -1043,9 +1159,9 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
     if (key === guide.asking) $('showAbout').textContent = reply?.about ?? '';
   };
 
-  // The TV and the speaker can each be used without the other.
+  // The TV and the speaker can each be used without the other. The remote's buttons also need the TV to be on.
   const setOnline = (dashboard, speaker = dashboard) => {
-    for (const f of document.querySelectorAll('fieldset')) f.disabled = !(f.matches('#tvHead, #tv fieldset') ? dashboard : speaker);
+    for (const f of document.querySelectorAll('fieldset')) f.disabled = !(f.id === 'remoteKeys' ? dashboard && data?.tv?.status === 'on' : f.matches('#tvHead, #tv fieldset, #remote fieldset') ? dashboard : speaker);
   };
 
   let noticeTimer;
@@ -1125,30 +1241,32 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
   $('mute').addEventListener('click', () => change('mute', !data.state.mute));
   const nudge = (by) => change('volume', Math.max(0, Math.min(100, data.state.volume + by)));
 
-  // Holding a volume button keeps going until it's let go, or the page or speaker goes away.
+  // Holding a volume button or an arrow keeps going until it's let go, or the page, speaker or TV goes away.
   const HOLD_MS = 400;
   const REPEAT_MS = 120;
   let holding = null;
   const letGo = () => { clearInterval(holding); holding = null; };
-  for (const [id, by] of [['quieter', -1], ['louder', 1]]) {
+  const repeating = (button, act) => {
     let held = false;
-    $(id).addEventListener('pointerdown', (e) => {
+    button.addEventListener('pointerdown', (e) => {
       letGo();
       held = false;
       if (e.button) return;
-      $(id).setPointerCapture(e.pointerId);
+      button.setPointerCapture(e.pointerId);
       holding = setTimeout(() => {
         held = true;
-        holding = setInterval(() => { if ($(id).matches(':disabled')) letGo(); else nudge(by); }, REPEAT_MS);
+        holding = setInterval(() => { if (button.matches(':disabled')) letGo(); else act(true); }, REPEAT_MS);
       }, HOLD_MS);
     });
-    for (const end of ['pointerup', 'pointercancel', 'lostpointercapture']) $(id).addEventListener(end, letGo);
-    $(id).addEventListener('contextmenu', (e) => { if (holding) e.preventDefault(); }); // Android's long press would end the hold
-    $(id).addEventListener('click', (e) => {
+    for (const end of ['pointerup', 'pointercancel', 'lostpointercapture']) button.addEventListener(end, letGo);
+    button.addEventListener('contextmenu', (e) => { if (holding) e.preventDefault(); }); // Android's long press would end the hold
+    button.addEventListener('click', (e) => {
       if (held && e.detail) { held = false; return; } // the end of a hold, not another press
-      nudge(by);
+      act(false);
     });
-  }
+  };
+  repeating($('quieter'), () => nudge(-1));
+  repeating($('louder'), () => nudge(1));
   addEventListener('blur', letGo);
   document.addEventListener('visibilitychange', letGo);
 
@@ -1262,6 +1380,52 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
   $('forget').addEventListener('click', () => act('DELETE', '/api/tv/memory'));
   $('tvForget').addEventListener('click', async () => {
     if (await askSure('Disconnect the TV?', 'Presets will stop following it. To connect again you accept a new request on the TV.', 'Disconnect')) tvAct('DELETE', '/api/tv/pair');
+  });
+
+  // Remote. Presses go one at a time, so they reach the TV in order. If one fails, those waiting behind it are dropped.
+  const ARROWS = ['up', 'down', 'left', 'right'];
+  let presses = Promise.resolve();
+  let waiting = 0;
+  let round = 0;
+  let pressed = 0;
+  const press = (button, again = false) => {
+    if ($('remoteKeys').matches(':disabled') || $('remoteKeys').hidden) return;
+    if (again && (waiting || Date.now() - pressed < REPEAT_MS - 20)) return; // a held arrow never gets ahead of the TV
+    const mine = round;
+    pressed = Date.now();
+    waiting++;
+    presses = presses.then(() => mine === round && api('POST', '/api/tv/button', { button }))
+      .catch((error) => { round++; letGo(); fail(error); poll(); })
+      .finally(() => { waiting--; });
+    if (ARROWS.includes(button)) return;
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(poll, 700);
+  };
+  for (const button of document.querySelectorAll('[data-button]')) {
+    const { button: name } = button.dataset;
+    if (ARROWS.includes(name)) repeating(button, (again) => press(name, again)); else button.addEventListener('click', () => press(name));
+  }
+  for (const button of document.querySelectorAll('[data-media]')) button.addEventListener('click', () => tvAct('POST', '/api/tv/media', { action: button.dataset.media }));
+  $('openRemote').addEventListener('click', () => float(!floating));
+  $('closeRemote').addEventListener('click', () => float(false));
+  $('remotePower').addEventListener('click', () => $('tvPower').click());
+  $('remoteAllow').addEventListener('click', () => tvAct('POST', '/api/tv/remote'));
+
+  // Clicking in the panel gives it the keyboard as a whole, so Enter is OK rather than the last button clicked.
+  // Someone moving through its buttons with Tab still gets the button they are on.
+  $('remote').addEventListener('mousedown', (e) => { e.preventDefault(); $('remote').focus({ preventScroll: true }); });
+  const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', Enter: 'ok', Backspace: 'back' };
+  $('remote').addEventListener('keydown', (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.key === 'Escape' && !phone.matches) return float(false);
+    const name = Object.hasOwn(KEYS, e.key) && KEYS[e.key];
+    if (!name || (name === 'ok' && e.target !== $('remote'))) return;
+    e.preventDefault();
+    if (e.repeat && !ARROWS.includes(name)) return;
+    press(name, e.repeat);
+    const button = document.querySelector(`[data-button=${name}]`);
+    button.classList.add('pressed');
+    setTimeout(() => button.classList.remove('pressed'), 140);
   });
 
   // Guide controls

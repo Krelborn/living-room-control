@@ -56,7 +56,8 @@ test('asks only for the permissions it uses', async () => {
   await pairUp();
   const { permissions } = fake.registrations[0].manifest;
   assert.ok(permissions.includes('LAUNCH') && permissions.includes('READ_CURRENT_CHANNEL'));
-  for (const extra of ['CONTROL_AUDIO', 'CONTROL_MOUSE_AND_KEYBOARD', 'WRITE_SETTINGS', 'CONTROL_INPUT_TEXT']) assert.ok(!permissions.includes(extra), extra);
+  assert.ok(permissions.includes('CONTROL_MOUSE_AND_KEYBOARD'));
+  for (const extra of ['CONTROL_AUDIO', 'WRITE_SETTINGS', 'CONTROL_INPUT_TEXT']) assert.ok(!permissions.includes(extra), extra);
 });
 
 test('saves the key privately and never shows it', async () => {
@@ -503,4 +504,156 @@ test('refuses a channel the TV lacks, and any channel while it is off', async ()
   await until(() => tv.snapshot().status === 'off', 'the TV to go off');
   await assert.rejects(tv.tune('1_1'), { name: 'TvUnavailable' });
   assert.equal(await tv.channels(), null);
+});
+
+// A TV paired before the remote was added.
+const OLD = { uuid: 'tv-1', name: 'LG TV', key: 'old-key' };
+const pairedBefore = async () => {
+  await writeFile(file, JSON.stringify({ ...OLD, host: String(fake.port) }));
+  fake.keys.add(OLD.key);
+  fake.grants.set(OLD.key, ['LAUNCH']);
+  await tv.start();
+  await status('on');
+};
+const remote = (want) => until(() => tv.snapshot().remote.status === want, `remote ${want}, last ${JSON.stringify(tv.snapshot().remote)}`);
+const savedKey = async () => JSON.parse(await readFile(file, 'utf8')).key;
+
+test('presses remote buttons in order, over one connection', async () => {
+  await pairUp();
+  assert.deepEqual(tv.snapshot().remote, { status: 'ready', problem: null });
+  await Promise.all(['up', 'down', 'left', 'right', 'ok', 'back', 'home'].map((b) => tv.press(b)));
+  await until(() => fake.buttons.length === 7, 'the buttons');
+  assert.deepEqual(fake.buttons, ['UP', 'DOWN', 'LEFT', 'RIGHT', 'ENTER', 'BACK', 'HOME']);
+  assert.equal(fake.pointers.size, 1);
+});
+
+test('refuses unknown buttons, and any button while the TV is off', async () => {
+  await pairUp();
+  for (const bad of ['POWER', 'up\n', 'constructor', undefined]) await assert.rejects(tv.press(bad), { name: 'InvalidSetting' });
+  fake.setPower('Active Standby');
+  await status('off');
+  await assert.rejects(tv.press('up'), { name: 'TvUnavailable' });
+  assert.deepEqual(fake.buttons, []);
+});
+
+test('opens the remote again after the TV drops it or is switched off', async () => {
+  await pairUp();
+  await tv.press('up');
+  await until(() => fake.buttons.length === 1, 'up');
+  for (const ws of fake.pointers) ws.terminate();
+  await until(() => fake.pointers.size === 0);
+  await new Promise((done) => setTimeout(done, 20));
+  await tv.press('down');
+  await until(() => fake.buttons.length === 2, 'down');
+  fake.setPower('Active Standby');
+  await status('off');
+  await until(() => fake.pointers.size === 0, 'the remote to close');
+  fake.setPower('Active');
+  await status('on');
+  await tv.press('ok');
+  await until(() => fake.buttons.at(-1) === 'ENTER', 'ok');
+});
+
+test('only opens the remote at the address of the TV', async () => {
+  await pairUp();
+  fake.pointerUrl = `ws://localhost:${fake.port}/resources/abc123/netinput.pointer.sock`;
+  await assert.rejects(tv.press('up'), { name: 'TvUnavailable' });
+  assert.equal(fake.pointers.size, 0);
+});
+
+test('stopping closes the remote', async () => {
+  await pairUp();
+  await tv.press('up');
+  await tv.stop();
+  await until(() => fake.connections() === 0, 'everything to close');
+});
+
+test('a TV paired before the remote keeps working, and is not asked for more by itself', async () => {
+  await pairedBefore();
+  assert.deepEqual(tv.snapshot().remote, { status: 'needed', problem: null });
+  assert.ok(!fake.registrations[0].manifest.permissions.includes('CONTROL_MOUSE_AND_KEYBOARD'));
+  await assert.rejects(tv.press('up'), { name: 'TvUnavailable' });
+  assert.equal(fake.prompts, 0);
+  assert.equal(tv.snapshot().status, 'on');
+});
+
+test('allowing the remote swaps to a new key, still knows what is on, and lasts', async () => {
+  fake.app = 'com.webos.app.livetv';
+  await pairedBefore();
+  await until(() => tv.snapshot().live?.programme, 'the programme');
+  fake.answer = 'wait';
+  await Promise.all([tv.allowRemote(), tv.allowRemote()]);
+  await until(() => fake.prompts, 'the request');
+  assert.equal(tv.snapshot().remote.status, 'asking');
+  assert.equal(tv.snapshot().status, 'on');
+  await tv.media('pause');
+  fake.accept();
+  await remote('ready');
+  assert.equal(fake.prompts, 1);
+  await until(() => tv.press('up').then(() => true, () => false), 'a press');
+  await until(async () => (await savedKey()) === 'key-2', 'the new key');
+  await until(() => fake.connections() === 2, 'the old connections to close');
+  fake.setChannel({ name: 'ITV1', number: '3', programme: { name: 'News', about: '', from: -60, to: 600 } });
+  await until(() => tv.snapshot().live?.programme?.title === 'News', 'the next programme');
+  assert.ok(sources.every((s) => s === 'com.webos.app.livetv'), sources.join());
+
+  await tv.stop();
+  tv = make();
+  await tv.start();
+  await status('on');
+  await tv.press('ok');
+  assert.equal(fake.prompts, 1);
+});
+
+test('declining the remote leaves everything else as it was', async () => {
+  await pairedBefore();
+  fake.answer = 'decline';
+  await tv.allowRemote();
+  await remote('needed');
+  assert.match(tv.snapshot().remote.problem, /declined/i);
+  assert.equal(tv.snapshot().status, 'on');
+  assert.equal(await savedKey(), OLD.key);
+  await tv.media('pause');
+  fake.answer = 'accept';
+  await tv.allowRemote();
+  await remote('ready');
+  assert.equal(tv.snapshot().remote.problem, null);
+});
+
+test('gives up on a request nobody answers', async () => {
+  tv = make({ allowMs: 40 });
+  await pairedBefore();
+  fake.answer = 'wait';
+  await tv.allowRemote();
+  await remote('needed');
+  assert.match(tv.snapshot().remote.problem, /timed out/i);
+  assert.equal(await savedKey(), OLD.key);
+});
+
+test('disconnecting while a request waits cannot pair the TV again', async () => {
+  await pairedBefore();
+  fake.answer = 'wait';
+  await tv.allowRemote();
+  await until(() => fake.prompts, 'the request');
+  await tv.forget();
+  fake.accept();
+  await new Promise((done) => setTimeout(done, 60));
+  assert.equal(tv.snapshot().status, 'unpaired');
+  await until(() => fake.connections() === 0, 'everything to close');
+});
+
+test('the remote can only be asked for while the TV is on', async () => {
+  await pairedBefore();
+  fake.setPower('Active Standby');
+  await status('off');
+  await assert.rejects(tv.allowRemote(), { name: 'TvUnavailable' });
+  assert.equal(fake.prompts, 0);
+});
+
+test('asks again if the TV takes the permission away', async () => {
+  await pairUp();
+  fake.deny.push('com.webos.service.networkinput/getPointerInputSocket');
+  await assert.rejects(tv.press('up'), /allow/i);
+  assert.equal(tv.snapshot().remote.status, 'needed');
+  assert.equal(tv.snapshot().status, 'on');
 });

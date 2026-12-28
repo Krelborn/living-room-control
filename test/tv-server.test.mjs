@@ -225,3 +225,20 @@ test('serves the guide, describes a programme and changes channel', async () => 
   await until(async () => (await state()).tv.live?.id === '1_3', 'ITV1');
   assert.equal((await send('POST', '/api/tv/channel', { id: 'nope' })).status, 400);
 });
+
+test('presses remote buttons, even while the speaker is slow to answer', { timeout: 5000 }, async () => {
+  await pair();
+  assert.equal((await state()).tv.remote.status, 'ready');
+  find = () => new Promise(() => {});
+  await speaker.stop();
+  assert.deepEqual(await send('POST', '/api/tv/button', { button: 'ok' }), { status: 200, json: {} });
+  await until(() => fake.buttons[0] === 'ENTER', 'OK');
+  assert.equal((await send('POST', '/api/tv/button', { button: 'EXIT' })).status, 400);
+  speaker = await startFakeSpeaker();
+});
+
+test('asking for the remote when it is already allowed does nothing', async () => {
+  await pair();
+  assert.equal((await send('POST', '/api/tv/remote')).status, 200);
+  assert.equal(fake.prompts, 1);
+});
