@@ -58,6 +58,7 @@ Edit it, then restart the dashboard. Use the names shown on the page; capitals d
 
 - `SONOS_ROOM="Living Room"`: which room to control. The controls assume an Arc Ultra with a sub.
 - `PORT=8420`: which port to use.
+- `DATA_DIR=data`: the folder for presets, tiles and the TV pairing.
 
 ## Layout
 
@@ -69,7 +70,7 @@ Edit it, then restart the dashboard. Use the names shown on the page; capitals d
 - `lib/live.mjs`: tidying up channel and programme details
 - `lib/guide.mjs`: fetching, saving and matching the TV guide's listings
 - `lib/follow.mjs`: remembering a preset for each app or input
-- `lib/ssdp.mjs`, `lib/store.mjs`: searching the network, saving files
+- `lib/ssdp.mjs`, `lib/store.mjs`, `lib/data.mjs`: searching the network, saving files, and where they are kept
 - `Dockerfile`, `docker-compose.yml`: running it on a NAS
 - `scripts/build.mjs`: gathering the files for the NAS
 - `lib/app.mjs`: the web server
