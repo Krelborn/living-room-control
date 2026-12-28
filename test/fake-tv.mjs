@@ -3,6 +3,7 @@ import { createServer } from 'node:http';
 import { WebSocketServer } from 'ws';
 
 const SSAP = 'ssap://';
+const POINTER_SOCKET = 'com.webos.service.networkinput/getPointerInputSocket';
 // In the order a real LG G1 lists them.
 export const APPS = [
   { id: 'com.fvp.fve', title: 'Explore Freeview Play', iconColor: '#0c101c' },
@@ -51,7 +52,7 @@ export async function startFakeTv({ port = 0, answer = 'accept', deny = [], apps
   const tv = {
     answer, deny, art, artRequests: [], app: 'netflix', power: { state: 'Active' },
     channel: { name: 'BBC ONE WMidHD', number: '101', programme: { name: 'Call the Midwife', about: '3/3. Poplar comes together. [S,AD] [HD]', from: -1800, to: 1800 } },
-    requests: [], registrations: [], keys: new Set(), prompts: 0,
+    requests: [], registrations: [], keys: new Set(), grants: new Map(), prompts: 0, buttons: [], pointers: new Set(),
     port: opened,
     url: `ws://127.0.0.1:${opened}`,
   };
@@ -90,12 +91,26 @@ export async function startFakeTv({ port = 0, answer = 'accept', deny = [], apps
     'media.controls/pause': () => {},
   };
 
-  server.on('connection', (ws) => {
+  // Remote buttons go to a second socket, whose address the TV gives out to anyone allowed to use it.
+  const POINTER = '/resources/abc123/netinput.pointer.sock';
+  tv.pointerUrl = `${tv.url}${POINTER}`;
+  read[POINTER_SOCKET] = () => ({ socketPath: tv.pointerUrl });
+
+  server.on('connection', (ws, req) => {
+    if (req.url === POINTER) {
+      tv.pointers.add(ws);
+      ws.on('close', () => tv.pointers.delete(ws));
+      ws.on('message', (data) => tv.buttons.push(/^type:button\nname:(\w+)\n\n$/.exec(data)?.[1] ?? `garbled ${data}`));
+      return;
+    }
     let paired = false;
+    let allowed = [];
     const send = (message) => ws.readyState === ws.OPEN && ws.send(JSON.stringify(message));
-    const register = (id, given) => {
+    const register = (id, given, permissions) => {
       const key = given ?? `key-${tv.keys.size + 1}`;
       tv.keys.add(key);
+      if (!given) tv.grants.set(key, permissions); // showing a key again never adds to what it was granted
+      allowed = tv.grants.get(key) ?? [];
       paired = true;
       send({ type: 'registered', id, payload: { 'client-key': key } });
     };
@@ -106,14 +121,14 @@ export async function startFakeTv({ port = 0, answer = 'accept', deny = [], apps
         if (tv.keys.has(payload['client-key'])) return register(id, payload['client-key']);
         tv.prompts++;
         send({ type: 'response', id, payload: { pairingType: 'PROMPT', returnValue: true } });
-        tv.accept = () => register(id);
+        tv.accept = () => register(id, undefined, payload.manifest.permissions);
         if (tv.answer === 'accept') tv.accept();
         if (tv.answer === 'decline') send({ type: 'error', id, error: '403 User denied access' });
         return;
       }
       if (type === 'unsubscribe') { for (const w of watchers) if (w.ws === ws && w.id === id) watchers.delete(w); return; }
       const path = uri.slice(SSAP.length);
-      if (!paired || tv.deny.includes(path)) return send({ type: 'error', id, error: '401 insufficient permissions' });
+      if (!paired || tv.deny.includes(path) || (path === POINTER_SOCKET && !allowed.includes('CONTROL_MOUSE_AND_KEYBOARD'))) return send({ type: 'error', id, error: '401 insufficient permissions' });
       tv.requests.push([path, payload]);
       if (act[path]) { send({ type: 'response', id, payload: { returnValue: true } }); return act[path](payload); }
       if (!read[path]) return send({ type: 'error', id, error: '404 no such service or method' });
