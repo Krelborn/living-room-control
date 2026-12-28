@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp, stopOnSignal } from '../lib/app.mjs';
 import { createLink } from '../lib/sonos.mjs';
+import { fakeFreeview } from './fake-guide.mjs';
 import { startFakeSpeaker } from './fake-speaker.mjs';
 import { APPS, MORE_APPS, startFakeTv, until } from './fake-tv.mjs';
 
@@ -28,6 +29,7 @@ const app = createApp({
     },
   },
   follow: { file: join(dir, 'sources.json') },
+  guide: { file: join(dir, 'guide.json'), fetchJson: fakeFreeview().fetchJson },
 });
 stopOnSignal(app);
 app.listen(port, '127.0.0.1', () => console.log(`Demo dashboard: http://localhost:${app.address().port}`));

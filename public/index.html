@@ -214,6 +214,66 @@ input[type=range]:enabled:active { cursor: grabbing; }
 input[type=range]:enabled:active::-webkit-slider-thumb { transform: scale(1.12); box-shadow: 0 1px 4px #0005, 0 0 0 9px var(--halo); }
 input[type=range]:enabled:active::-moz-range-thumb { transform: scale(1.12); box-shadow: 0 1px 4px #0005, 0 0 0 9px var(--halo); }
 
+/* The TV guide: channels down the side, time across. Positions are minutes from the left edge. */
+.guide { --minute: 5.6px; --side: 168px; --row: 64px; height: 100dvh; display: flex; flex-direction: column; }
+.guidehead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: max(12px, env(safe-area-inset-top)) var(--edge) 10px; }
+.guidehead h1 { margin-right: auto; font-size: 24px; font-weight: 600; }
+.guidenow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 2px 14px; width: calc(100% - 2 * var(--edge)); margin: 0 var(--edge) 12px; padding: 10px 14px; border: 0; border-radius: 12px; background: var(--accent); color: var(--on-accent); text-align: left; }
+.guidenow b, .guidenow span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.guidenow b { font-weight: 600; }
+.guidenow progress { grid-column: 1 / -1; appearance: none; -webkit-appearance: none; width: 100%; height: 4px; margin-top: 5px; border: 0; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--on-accent) 28%, transparent); }
+.guidenow progress::-webkit-progress-bar { background: none; }
+.guidenow progress::-webkit-progress-value { background: var(--on-accent); }
+.guidenow progress::-moz-progress-bar { background: var(--on-accent); }
+.guidenote { margin: 0 var(--edge) 10px; font-size: 14px; color: var(--soft); }
+.guidenote:empty { display: none; }
+.grid { flex: 1; overflow: auto; overscroll-behavior: contain; border-top: 1px solid var(--line); scroll-padding: 40px 12px 12px calc(var(--side) + 12px); }
+.sheet { position: relative; width: calc(var(--side) + var(--length) * var(--minute)); padding-bottom: env(safe-area-inset-bottom); }
+.times { position: sticky; top: 0; z-index: 3; height: 36px; background: var(--bg); border-bottom: 1px solid var(--line); box-shadow: 0 -2px var(--bg); } /* the shadow hides slivers of rows on fractional pixels */
+.times span { position: absolute; top: 0; left: calc(var(--side) + var(--at) * var(--minute)); padding-left: 8px; font-size: 14px; line-height: 35px; color: var(--soft); border-left: 1px solid var(--line); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.times b { position: sticky; left: 0; z-index: 1; display: block; width: var(--side); height: 35px; padding-left: 14px; font-size: 14px; font-weight: 600; line-height: 35px; background: var(--bg); }
+.lane { display: flex; height: var(--row); border-bottom: 1px solid var(--line); }
+.chan { position: sticky; left: 0; z-index: 2; flex: none; width: var(--side); display: flex; align-items: center; gap: 10px; padding: 0 10px 0 14px; border: 0; background: var(--bg); text-align: left; box-shadow: 1px 0 var(--line); transition: background-color .16s; }
+.chan small { flex: none; width: 3ch; font-size: 14px; color: var(--soft); font-variant-numeric: tabular-nums; }
+.chan b { font-weight: 600; font-size: 15px; line-height: 1.2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.chan i { font-style: normal; font-size: 11px; font-weight: 600; color: var(--soft); }
+.track { position: relative; flex: 1; content-visibility: auto; }
+.show { position: absolute; inset: 3px auto 3px calc(var(--at) * var(--minute) + 2px); width: calc(var(--for) * var(--minute) - 4px); padding: 0; border: 0; border-radius: 8px; overflow: clip; background: var(--tile); text-align: left; transition: background-color .16s; }
+.show > span { position: sticky; left: calc(var(--side) + 2px); display: inline-block; max-width: 100%; padding: 0 10px; vertical-align: top; }
+.show b, .show small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.show b { font-size: 15px; font-weight: 500; }
+.show small { font-size: 13px; color: var(--soft); }
+.show.brief > span { padding: 0 3px; }
+.show.brief small { visibility: hidden; }
+.show.gone { opacity: .55; }
+.show.on { background: var(--folder); }
+.lane.live .chan { background: var(--accent); color: var(--on-accent); }
+.lane.live .chan :is(small, i) { color: inherit; }
+.lane.live .show.on { background: var(--accent); color: var(--on-accent); }
+.lane.live .show.on small { color: inherit; }
+.lane.tuning .chan { animation: tuning 1s ease-in-out infinite alternate; }
+@keyframes tuning { to { background: var(--folder); } }
+.nowline { position: absolute; z-index: 1; top: 36px; bottom: 0; left: calc(var(--side) + var(--at) * var(--minute)); width: 2px; background: #d8503f; opacity: .75; pointer-events: none; }
+.chan:focus-visible, .show:focus-visible { outline-offset: -3px; }
+.chan:focus-visible, .live .show.on:focus-visible { outline-color: currentColor; }
+.chan:disabled { cursor: default; color: inherit; }
+#showWatch:disabled { opacity: .45; }
+#showDialog { width: min(480px, calc(100vw - 32px)); }
+@media (hover: hover) {
+  .chan:enabled:hover, .show:hover { background: var(--tile-hover); }
+  .lane.live .chan:enabled:hover, .lane.live .show.on:hover { background: var(--accent-hover); }
+}
+@media (max-width: 640px) {
+  .guide { --minute: 4.4px; --side: 104px; --row: 60px; }
+  .guidehead { gap: 6px; }
+  .guidehead h1 { font-size: 17px; }
+  .guidehead .plain { padding: 0 7px; font-size: 14px; }
+  .chan { flex-direction: column; align-items: flex-start; justify-content: center; gap: 0; padding: 0 6px 0 10px; }
+  .chan small { font-size: 12px; width: auto; }
+  .chan b { font-size: 14px; }
+  .times b { padding-left: 10px; }
+}
+
 [hidden] { display: none !important; }
 @media (max-width: 1000px) {
   .tune { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -231,7 +291,7 @@ input[type=range]:enabled:active::-moz-range-thumb { transform: scale(1.12); box
   .morehead { margin-inline: -16px; padding-inline: 16px; }
   .volume fieldset { gap: 8px; }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
@@ -276,9 +336,10 @@ input[type=range]:enabled:active::-moz-range-thumb { transform: scale(1.12); box
   <header><h1 id="roomName">Living Room</h1><p id="model">Looking for your speakers</p></header>
 </div>
 
-<main class="wrap">
+<main class="wrap" id="main">
   <fieldset disabled class="tvhead" id="tvHead" aria-labelledby="tvTitle" hidden>
     <h2 id="tvTitle">TV</h2>
+    <button class="plain" id="openGuide" type="button">TV guide</button>
     <button class="round" id="tvPlay" type="button" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></button>
     <button class="round" id="tvPause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6v12M15.5 6v12"/></svg></button>
     <button class="round" id="tvPower" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v8M7.5 7a7 7 0 1 0 9 0"/></svg></button>
@@ -361,11 +422,31 @@ input[type=range]:enabled:active::-moz-range-thumb { transform: scale(1.12); box
   <div class="foot" id="tvFoot" hidden><span id="tvName"></span><button class="plain" id="tvForget" type="button">Disconnect TV</button></div>
 </main>
 
+<main class="guide" id="guide" hidden>
+  <header class="guidehead">
+    <button class="round" id="closeGuide" type="button" aria-label="Back to the dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button>
+    <h1>TV guide</h1>
+    <button class="plain" type="button" data-jump="now">Now</button>
+    <button class="plain" type="button" data-jump="tonight">Tonight</button>
+    <button class="plain" type="button" data-jump="tomorrow">Tomorrow</button>
+  </header>
+  <button class="guidenow" id="guideNow" type="button" hidden><b id="guideChannel"></b><span id="guideTitle"></span><span id="guideWhen"></span><progress id="guideBar" max="1" aria-label="How far through"></progress></button>
+  <p class="guidenote" id="guideNote" role="status"></p>
+  <div class="grid" id="grid"></div>
+</main>
+
 <p class="notice" id="notice" role="status"></p>
 
 <dialog id="moreDialog" aria-labelledby="moreTitle">
   <div class="morehead"><h2 id="moreTitle">More apps</h2><button class="round" type="button" data-close aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
   <div class="tiles" id="moreTiles"></div>
+</dialog>
+<dialog id="showDialog" aria-labelledby="showTitle">
+  <h2 id="showTitle"></h2>
+  <p id="showEpisode"></p>
+  <p id="showWhen"></p>
+  <p id="showAbout"></p>
+  <menu><button class="plain" type="button" data-close>Close</button><button class="strong" type="button" id="showWatch"></button></menu>
 </dialog>
 <dialog id="nameDialog" aria-labelledby="nameTitle">
   <form method="dialog">
@@ -601,7 +682,7 @@ input[type=range]:enabled:active::-moz-range-thumb { transform: scale(1.12); box
     const { status, current, follow } = tv;
     const paired = status === 'on' || status === 'off';
     $('tvConnect').hidden = paired;
-    $('tvControls').hidden = $('tvPower').hidden = !paired;
+    $('tvControls').hidden = $('tvPower').hidden = $('openGuide').hidden = !paired;
     $('tvPlay').hidden = $('tvPause').hidden = current?.kind !== 'app';
     $('tvPair').hidden = status === 'asking';
     $('tvMessage').textContent = status === 'asking' ? 'Look at your TV and accept the request with the remote.'
@@ -638,8 +719,196 @@ input[type=range]:enabled:active::-moz-range-thumb { transform: scale(1.12); box
     drawPresets();
     drawTv();
     drawNow();
+    drawGuideNow();
     const preset = chosenPreset();
     drawRoom(state, preset ? preset.name + (data.active.edited ? ', changed' : '') : '', data.tv);
+  };
+
+  // The TV guide
+  const MINUTE = 60_000;
+  const HALF_HOUR = 30 * MINUTE;
+  const GUIDE_MS = 10 * MINUTE;
+  const guide = { open: false, from: 0, to: 0, channels: [], live: undefined, tuning: null, timer: null, shown: null };
+  const lane = (id) => $('grid').querySelector(`.lane[data-channel="${CSS.escape(id)}"]`);
+  const minutes = (time) => (time - guide.from) / MINUTE;
+  const make = (tag, className, text) => {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    if (text !== undefined) element.textContent = text;
+    return element;
+  };
+  const dayOf = (time) => {
+    const days = Math.round((new Date(time).setHours(0, 0, 0, 0) - new Date().setHours(0, 0, 0, 0)) / 86_400_000);
+    return days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : new Intl.DateTimeFormat([], { weekday: 'long' }).format(time);
+  };
+
+  const showBlock = (programme) => {
+    const [start, end] = [Math.max(programme.start, guide.from), Math.min(programme.end, guide.to)];
+    const block = make('button', `show${end - start < 15 * MINUTE ? ' brief' : ''}`);
+    const words = make('span');
+    block.type = 'button';
+    block.tabIndex = -1;
+    block.dataset.start = programme.start;
+    block.dataset.end = programme.end;
+    block.style.setProperty('--at', minutes(start));
+    block.style.setProperty('--for', (end - start) / MINUTE);
+    block.title = programme.title;
+    words.append(make('b', '', programme.title), make('small', '', `${clock.format(programme.start)}${programme.episode ? `, ${programme.episode}` : ''}`));
+    block.append(words);
+    return block;
+  };
+
+  const drawGrid = () => {
+    const grid = $('grid');
+    grid.hidden = !guide.channels.length;
+    if (grid.hidden) return;
+    const kept = guide.from && { time: guide.from + (grid.scrollLeft / minuteWidth()) * MINUTE, top: grid.scrollTop };
+    const focus = grid.contains(document.activeElement) ? document.activeElement : null;
+    const focused = focus && [focus.closest('.lane')?.dataset.channel, focus.dataset.start];
+    guide.from = Math.floor(Date.now() / HALF_HOUR) * HALF_HOUR;
+    guide.to = Math.max(guide.from + 3 * 60 * MINUTE, ...guide.channels.map((c) => c.programmes.at(-1)?.end ?? 0));
+
+    const sheet = make('div', 'sheet');
+    const times = make('div', 'times');
+    const day = make('b', '', 'Today');
+    day.id = 'guideDay';
+    times.append(day);
+    for (let time = guide.from; time < guide.to; time += HALF_HOUR) {
+      const mark = make('span', '', clock.format(time));
+      mark.style.setProperty('--at', minutes(time));
+      times.append(mark);
+    }
+    const line = make('div', 'nowline');
+    line.id = 'nowLine';
+    sheet.style.setProperty('--length', minutes(guide.to));
+    sheet.append(times, line, ...guide.channels.map((channel) => {
+      const row = make('div', 'lane');
+      const button = make('button', 'chan');
+      const track = make('div', 'track');
+      row.dataset.channel = channel.id;
+      button.type = 'button';
+      button.append(make('small', '', channel.number), make('b', '', channel.name));
+      if (channel.hd) button.append(make('i', '', 'HD'));
+      track.append(...channel.programmes.filter((p) => p.end > guide.from && p.start < guide.to).map(showBlock));
+      row.append(button, track);
+      return row;
+    }));
+    grid.replaceChildren(sheet);
+    markTime();
+    grid.scrollLeft = kept ? Math.max(0, minutes(kept.time) * minuteWidth()) : 0;
+    grid.scrollTop = kept ? kept.top : 0;
+    guide.live = undefined;
+    drawGuideNow();
+    if (focused?.[0]) (focused[1] ? lane(focused[0])?.querySelector(`[data-start="${focused[1]}"]`) : lane(focused[0])?.firstChild)?.focus({ preventScroll: true });
+  };
+  const minuteWidth = () => parseFloat(getComputedStyle($('guide')).getPropertyValue('--minute'));
+
+  const markTime = () => {
+    const now = Date.now();
+    $('nowLine')?.style.setProperty('--at', minutes(now));
+    for (const block of $('grid').querySelectorAll('.show')) {
+      block.classList.toggle('on', block.dataset.start <= now && block.dataset.end > now);
+      block.classList.toggle('gone', block.dataset.end <= now);
+    }
+  };
+  const markDay = () => { if ($('guideDay')) $('guideDay').textContent = dayOf(guide.from + ($('grid').scrollLeft / minuteWidth()) * MINUTE); };
+
+  const revealLive = () => {
+    const row = guide.live && lane(guide.live);
+    if (row) $('grid').scrollTop = row.offsetTop - ($('grid').clientHeight - row.offsetHeight) / 2;
+  };
+
+  // What the TV is on, above the grid and in it.
+  const drawGuideNow = () => {
+    if (!guide.open) return;
+    const { tv } = data ?? {};
+    const live = tv?.live;
+    $('guideNow').hidden = !live;
+    if (live) {
+      const { title, start, end } = live.programme ?? {};
+      const [from, to] = [Date.parse(start), Date.parse(end)];
+      $('guideChannel').textContent = live.channel;
+      $('guideTitle').textContent = title ?? '';
+      $('guideWhen').textContent = to > from ? `${clock.format(from)} to ${clock.format(to)}` : '';
+      $('guideBar').hidden = !(to > from);
+      if (to > from) $('guideBar').value = Math.max(0, Math.min(1, (Date.now() - from) / (to - from)));
+      $('guideNow').setAttribute('aria-label', `On now: ${live.channel}${title ? `, ${title}` : ''}. Find it in the guide`);
+    }
+    for (const button of $('grid').querySelectorAll('.chan')) button.disabled = tv?.status !== 'on';
+    $('showWatch').disabled = tv?.status !== 'on';
+    if (guide.tuning && (guide.tuning.id === live?.id || Date.now() > guide.tuning.until)) guide.tuning = null;
+    for (const row of $('grid').querySelectorAll('.lane.tuning')) if (row.dataset.channel !== guide.tuning?.id) row.classList.remove('tuning');
+    if (guide.tuning) lane(guide.tuning.id)?.classList.add('tuning');
+
+    const id = live?.id ?? null;
+    if (id === guide.live || !guide.channels.length) return;
+    const first = guide.live === undefined;
+    guide.live = id;
+    for (const row of $('grid').querySelectorAll('.lane')) {
+      row.classList.toggle('live', row.dataset.channel === id);
+      row.firstChild.setAttribute('aria-pressed', row.dataset.channel === id);
+    }
+    const row = id && lane(id);
+    const box = $('grid').getBoundingClientRect();
+    const at = row?.getBoundingClientRect();
+    if (row && (!guide.placed || (!first && (at.top < box.top + 36 || at.bottom > box.bottom)))) revealLive();
+    if (row) guide.placed = true;
+  };
+
+  const loadGuide = async () => {
+    clearTimeout(guide.timer);
+    if (!guide.channels.length) $('guideNote').textContent = 'Loading the guide';
+    try {
+      const { channels, problem } = await api('GET', '/api/tv/guide');
+      if (!guide.open) return;
+      guide.channels = channels;
+      $('guideNote').textContent = problem ?? '';
+      drawGrid();
+    } catch (error) {
+      if (!guide.open) return;
+      if (error.status) $('guideNote').textContent = error.message; else fail(error);
+    }
+    clearTimeout(guide.timer);
+    if (guide.open && !document.hidden) guide.timer = setTimeout(loadGuide, guide.channels.length ? GUIDE_MS : 5000);
+  };
+  setInterval(() => { if (guide.open) markTime(); }, 20_000);
+
+  const showGuide = () => {
+    const open = location.hash === '#guide';
+    if (open === guide.open) return;
+    guide.open = open;
+    $('guide').hidden = !open;
+    $('main').hidden = $('room').hidden = open;
+    document.title = open ? 'TV guide' : 'Living room sound';
+    $('showDialog').close();
+    if (open) { guide.from = 0; guide.placed = false; guide.live = undefined; loadGuide(); $('closeGuide').focus({ preventScroll: true }); } else {
+      clearTimeout(guide.timer);
+      if (data) draw(); // the picture is measured as it is drawn, so it has to be on the page
+      $('openGuide').focus();
+    }
+  };
+
+  const tune = (id) => {
+    if (id === data?.tv?.live?.id) return;
+    guide.tuning = { id, until: Date.now() + 12_000 };
+    drawGuideNow();
+    tvAct('POST', '/api/tv/channel', { id }).then((done) => { if (!done && guide.tuning?.id === id) { guide.tuning = null; drawGuideNow(); } });
+  };
+
+  const openShow = async (channel, programme) => {
+    const { title, episode, start, end } = programme;
+    guide.shown = channel.id;
+    $('showTitle').textContent = title;
+    $('showEpisode').textContent = episode;
+    $('showEpisode').hidden = !episode;
+    $('showWhen').textContent = `${channel.name}, ${dayOf(start).toLowerCase()} ${clock.format(start)} to ${clock.format(end)}`;
+    $('showAbout').textContent = '';
+    $('showWatch').textContent = `Watch ${channel.name}`;
+    $('showWatch').hidden = channel.id === data?.tv?.live?.id;
+    const key = guide.asking = {};
+    $('showDialog').showModal();
+    const reply = await api('GET', `/api/tv/guide/about?channel=${encodeURIComponent(channel.id)}&start=${start}`).catch(() => null);
+    if (key === guide.asking) $('showAbout').textContent = reply?.about ?? '';
   };
 
   const setOnline = (online) => { for (const f of document.querySelectorAll('fieldset')) f.disabled = !online; };
@@ -768,9 +1037,10 @@ input[type=range]:enabled:active::-moz-range-thumb { transform: scale(1.12); box
 
   // TV: what is on screen changes a moment after the request, so look again shortly.
   const tvAct = async (method, path, body) => {
-    await act(method, path, body);
+    const done = await act(method, path, body);
     clearTimeout(pollTimer);
     pollTimer = setTimeout(poll, 700);
+    return done;
   };
   $('tvPair').addEventListener('click', () => {
     $('tvPair').hidden = true;
@@ -797,8 +1067,54 @@ input[type=range]:enabled:active::-moz-range-thumb { transform: scale(1.12); box
     if (await askSure('Disconnect the TV?', 'Presets will stop following it. To connect again you accept a new request on the TV.', 'Disconnect')) tvAct('DELETE', '/api/tv/pair');
   });
 
+  // Guide controls
+  let fromPage = false; // whether going back returns to the dashboard
+  $('openGuide').addEventListener('click', () => { fromPage = true; location.hash = 'guide'; });
+  $('closeGuide').addEventListener('click', () => { if (fromPage) history.back(); else location.hash = ''; });
+  addEventListener('hashchange', showGuide);
+  document.addEventListener('visibilitychange', () => { if (guide.open && !document.hidden) loadGuide(); });
+  $('guideNow').addEventListener('click', () => { $('grid').scrollLeft = 0; revealLive(); });
+  $('grid').addEventListener('scroll', markDay, { passive: true });
+  for (const button of document.querySelectorAll('[data-jump]')) button.addEventListener('click', () => {
+    const [days, hour] = { now: [0, 0], tonight: [0, 20], tomorrow: [1, 8] }[button.dataset.jump];
+    const day = new Date();
+    const time = new Date(day.getFullYear(), day.getMonth(), day.getDate() + days, hour);
+    $('grid').scrollTo({ left: Math.max(0, minutes(time) * minuteWidth()), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+  $('grid').addEventListener('click', (e) => {
+    const channel = guide.channels.find((c) => c.id === e.target.closest('.lane')?.dataset.channel);
+    if (!channel) return;
+    if (e.target.closest('.chan')) return tune(channel.id);
+    const start = Number(e.target.closest('.show')?.dataset.start);
+    const programme = channel.programmes.find((p) => p.start === start);
+    if (programme) openShow(channel, programme);
+  });
+  $('showWatch').addEventListener('click', () => { $('showDialog').close(); tune(guide.shown); });
+  $('showDialog').addEventListener('click', (e) => { if (e.target === $('showDialog')) $('showDialog').close(); });
+  // Arrow keys move around the grid. Up and down stay at the same time of day.
+  $('grid').addEventListener('keydown', (e) => {
+    const from = e.target.closest('.chan, .show');
+    if (!from || !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
+    e.preventDefault();
+    const row = from.closest('.lane');
+    const shows = [...row.querySelectorAll('.show')];
+    const at = shows.indexOf(from);
+    let to;
+    if (e.key === 'ArrowRight') to = shows[at + 1];
+    else if (e.key === 'ArrowLeft') to = at > 0 ? shows[at - 1] : row.firstChild;
+    else {
+      const next = e.key === 'ArrowUp' ? row.previousElementSibling : row.nextElementSibling;
+      if (!next?.matches('.lane')) return;
+      const time = Math.max(from.dataset.start, guide.from);
+      to = at < 0 ? next.firstChild : [...next.querySelectorAll('.show')].find((s) => s.dataset.end > time) ?? next.firstChild;
+    }
+    to?.focus({ preventScroll: true });
+    to?.scrollIntoView({ block: 'nearest', inline: to.matches('.chan') ? 'nearest' : 'start' });
+  });
+
   document.addEventListener('touchstart', () => {}, { passive: true }); // iPhones only show press effects on pages that listen for touches
 
+  showGuide();
   poll();
 }
 </script>
