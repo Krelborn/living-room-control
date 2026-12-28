@@ -105,7 +105,7 @@ test('DSM is told the same name and port everywhere', async () => {
   assert.ok(description);
   assert.deepEqual(rest, {
     package: NAME, version: '2026.12.28-1530', os_min_ver: '7.2-60085', arch: 'noarch', maintainer: 'Matt Styles', displayname: 'Living Room Control',
-    install_dep_packages: 'Node.js_v22', adminprotocol: 'http', adminport: '8420', dsmuidir: 'ui',
+    install_dep_packages: 'Node.js_v22', adminprotocol: 'http', adminport: '8420', dsmuidir: 'ui', dsmappname: NAME,
   });
   const json = async (...path) => JSON.parse(await readFile(join(...path), 'utf8'));
   assert.deepEqual(await json(outer, 'conf', 'privilege'), { defaults: { 'run-as': 'package' }, username: NAME });
@@ -116,7 +116,7 @@ test('DSM is told the same name and port everywhere', async () => {
   });
   assert.match(await readFile(join(outer, 'conf', 'systemd', `pkguser-${NAME}.service`), 'utf8'), new RegExp(`^ExecStart=/var/packages/${NAME}/target/app/start.sh$`, 'm'));
   assert.match(await readFile(join(target, 'app', `${NAME}.sc`), 'utf8'), /^port_forward="no"\ndst\.ports="8420\/tcp"$/m);
-  const [link] = Object.values((await json(target, 'ui', 'config'))['.url']);
+  const link = (await json(target, 'ui', 'config'))['.url'][info.dsmappname]; // what the Open button opens
   assert.deepEqual([link.title, link.type, link.protocol, link.port, link.url], ['Living Room Control', 'url', 'http', '8420', '/']);
   await access(join(target, 'ui', link.icon));
   assert.match(await readFile(join(target, 'app', 'server.mjs'), 'utf8'), /PORT \?\? 8420/);

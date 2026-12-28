@@ -26,6 +26,7 @@ const info = (version) => Object.entries({
   adminprotocol: 'http',
   adminport: '8420',
   dsmuidir: 'ui',
+  dsmappname: NAME, // the app in spk/ui/config that the Open button opens
 }).map(([key, value]) => `${key}="${value}"\n`).join('');
 
 const file = async (path, name, mode) => ({ name, body: await readFile(path), mode });
