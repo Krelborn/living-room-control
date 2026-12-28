@@ -1,6 +1,6 @@
 # Living room sound
 
-A dashboard for the living room Arc Ultra, Sub 4 and LG TV. It talks to them directly over your home network: no accounts and no cloud. It needs Node 20 or newer.
+A dashboard for the living room Arc Ultra, Sub 4 and LG TV. It talks to them directly over your home network, with no accounts. Only the [TV guide](#tv-guide) uses the internet, to fetch its listings. It needs Node 20 or newer.
 
 Run `npm install` once, then:
 
@@ -24,7 +24,7 @@ To keep it running all the time, and to use it from your phone, see [Running the
 Press **Connect TV** and accept the request on the TV with the remote. This works with LG webOS TVs.
 
 - The main tiles and their order are set in `data/tiles.json` (see [Choosing the main tiles](#choosing-the-main-tiles)). Everything else is under **More apps**. Logos and colours come from the TV itself.
-- While Live TV is on, the page shows the channel and programme. Both come from the TV's own guide, so nothing is looked up online.
+- While Live TV is on, the page shows the channel and programme. Both come from the TV itself, so nothing is looked up online.
 - The preset you pick while watching an app or input is remembered for it, and comes back about two seconds after you return to it.
 - The sound is left alone on the home screen, on anything with no remembered preset, and while the speaker is playing something other than the TV.
 - Moving a sound control or picking a preset just after switching stops the restore. Unsaved changes are not remembered.
@@ -33,6 +33,16 @@ Press **Connect TV** and accept the request on the TV with the remote. This work
 - To turn the TV on from the dashboard, the TV must allow being turned on over Wi-Fi in its own settings.
 
 `data/tv.json` holds the pairing key, and `data/sources.json` what is remembered. Neither is in git. The TV signs its own security certificate, so the connection is encrypted but the TV's identity isn't checked.
+
+### TV guide
+
+**TV guide** shows what's on Freeview now, tonight and tomorrow. Tap a channel to switch to it, or a programme for its details. The channel the TV is on is highlighted.
+
+- The channels come from the TV. Only its Freeview channels that have listings are shown, not satellite or radio.
+- The listings come from Freeview's website, because the TV's own are too patchy. They are fetched only while the guide is open, at most every three hours, and the last ones are kept in `data/guide.json`. Freeview is told only the region and which programme's details to show.
+- The region is worked out from the TV's BBC One and ITV1. Northern Ireland and some English regions aren't recognised yet; there, the guide shows only the channels.
+- Freeview doesn't document these listings, so they could stop working. The guide then shows the last ones it saved, and changing channel still works.
+- A TV connected before the guide was added may need connecting again, so it can share its channels.
 
 ### Choosing the main tiles
 
@@ -57,6 +67,7 @@ Edit it, then restart the dashboard. Use the names shown on the page; capitals d
 - `lib/tv.mjs`: finding, pairing with and controlling the TV
 - `lib/tiles.mjs`, `lib/art.mjs`: choosing and ordering the TV tiles, and fetching their artwork
 - `lib/live.mjs`: tidying up channel and programme details
+- `lib/guide.mjs`: fetching, saving and matching the TV guide's listings
 - `lib/follow.mjs`: remembering a preset for each app or input
 - `lib/ssdp.mjs`, `lib/store.mjs`: searching the network, saving files
 - `Dockerfile`, `docker-compose.yml`: running it on a NAS

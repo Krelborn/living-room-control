@@ -17,6 +17,8 @@ The NAS is always on, so presets keep following the TV and your phone can always
 
 If the TV shows a request, accept it with the remote.
 
+The TV guide needs the NAS to have internet access.
+
 ## If something isn't right
 
 - **The page doesn't open:** if the NAS's firewall is on, allow port 8420 from your home network (Control Panel, Security, Firewall).

@@ -20,6 +20,7 @@ const app = createApp({
   hosts,
   tv: { file: dataFile('tv.json'), tilesFile: dataFile('tiles.json') },
   follow: { file: dataFile('sources.json') },
+  guide: { file: dataFile('guide.json') },
 });
 
 stopOnSignal(app);

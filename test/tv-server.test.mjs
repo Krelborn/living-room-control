@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
 import { createApp } from '../lib/app.mjs';
 import { createLink } from '../lib/sonos.mjs';
+import { fakeFreeview } from './fake-guide.mjs';
 import { startFakeSpeaker } from './fake-speaker.mjs';
 import { startFakeTv, until } from './fake-tv.mjs';
 
@@ -23,6 +24,7 @@ beforeEach(async () => {
     hosts: ['127.0.0.1'],
     tv: { file: join(dir, 'tv.json'), find: async () => ({ uuid: 'tv-1', name: 'LG TV', host: 'tv' }), urlFor: () => fake.url, wake: async () => {}, retryMs: 20, offAfterMs: 60 },
     follow: { file: join(dir, 'sources.json'), settleMs: 30, retryMs: 20 },
+    guide: { file: join(dir, 'guide.json'), fetchJson: fakeFreeview().fetchJson },
   });
   await new Promise((done) => app.listen(0, '127.0.0.1', done));
   base = `http://127.0.0.1:${app.address().port}`;
@@ -170,4 +172,20 @@ test('the pairing key and network addresses never reach the page', async () => {
   await pair();
   const text = JSON.stringify(await state());
   for (const secret of ['key-1', '10:20:30', 'uuid', 'tv-1']) assert.ok(!text.includes(secret), secret);
+});
+
+test('serves the guide, describes a programme and changes channel', async () => {
+  assert.match((await send('GET', '/api/tv/guide')).json.problem, /Turn the TV on/);
+  await pair();
+  const { json: { channels, problem } } = await send('GET', '/api/tv/guide');
+  assert.equal(problem, null);
+  assert.deepEqual([channels[0].number, channels[0].name], ['1', 'BBC One']);
+  const { start, end } = channels[0].programmes.at(-1);
+  assert.ok(end > start);
+  const about = await send('GET', `/api/tv/guide/about?channel=${channels[0].id}&start=${start}`);
+  assert.match(about.json.about, /made-up/);
+  assert.equal((await send('GET', '/api/tv/guide/about?channel=nope&start=1')).status, 400);
+  assert.equal((await send('POST', '/api/tv/channel', { id: '1_3' })).status, 200);
+  await until(async () => (await state()).tv.live?.id === '1_3', 'ITV1');
+  assert.equal((await send('POST', '/api/tv/channel', { id: 'nope' })).status, 400);
 });

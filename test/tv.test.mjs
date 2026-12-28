@@ -310,7 +310,7 @@ test('moves on to the next programme when one ends', async () => {
 test('shows just the channel when there is no guide for it', async () => {
   fake.channel = { name: 'Local TV', number: '7', programme: null };
   await watchLive();
-  assert.deepEqual(tv.snapshot().live, { channel: 'Local TV', number: '7', programme: null });
+  assert.deepEqual(tv.snapshot().live, { id: '1_7', channel: 'Local TV', number: '7', programme: null });
 });
 
 test('finds the programme after leaving a channel that had no guide', async () => {
@@ -465,4 +465,42 @@ test('reads the address and identity from an LG TV reply', () => {
 test('knows the home screen is not something you watch', () => {
   assert.ok(isHome('com.webos.app.home') && isHome(''));
   assert.ok(!isHome('netflix'));
+});
+
+test('lists the Freeview channels in order, without radio, satellite or hidden ones', async () => {
+  await tv.start(); await tv.pair(); await until(() => tv.snapshot().status === 'on', 'the TV');
+  const list = await tv.channels();
+  assert.deepEqual(list.slice(0, 2).map((c) => c.number), ['1', '2']);
+  assert.deepEqual(list.at(-1), { id: '1_231', number: '231', name: 'BBC News', hd: false, serviceId: '4415' });
+  assert.ok(!list.some((c) => ['704', '105', '300'].includes(c.number)));
+  await tv.channels();
+  assert.equal(fake.requests.filter(([path]) => path === 'tv/getChannelList').length, 1);
+});
+
+test('changes channel, and says which it is on', async () => {
+  await watchLive();
+  await tv.tune('1_2');
+  await until(() => tv.snapshot().live?.id === '1_2', 'the new channel');
+});
+
+test('opens Live TV first when something else is on', async () => {
+  await tv.start(); await tv.pair(); await until(() => tv.snapshot().current?.id === 'netflix', 'Netflix');
+  await tv.tune('1_3');
+  await until(() => tv.snapshot().live?.id === '1_3', 'the channel');
+});
+
+test('the last of two quick choices wins while Live TV opens', async () => {
+  await tv.start(); await tv.pair(); await until(() => tv.snapshot().current?.id === 'netflix', 'Netflix');
+  await Promise.all([tv.tune('1_3'), tv.tune('1_4')]);
+  await until(() => tv.snapshot().live?.id === '1_4', 'the last choice');
+  assert.deepEqual(fake.requests.filter(([path]) => path === 'tv/openChannel').map(([, p]) => p.channelId), ['1_4']);
+});
+
+test('refuses a channel the TV lacks, and any channel while it is off', async () => {
+  await watchLive();
+  await assert.rejects(tv.tune('7_105'), { name: 'InvalidSetting' });
+  fake.setPower('Active Standby');
+  await until(() => tv.snapshot().status === 'off', 'the TV to go off');
+  await assert.rejects(tv.tune('1_1'), { name: 'TvUnavailable' });
+  assert.equal(await tv.channels(), null);
 });

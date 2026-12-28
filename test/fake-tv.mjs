@@ -26,6 +26,18 @@ export const INPUTS = [
   { id: 'MVPD_IP-lgchannels.uk', label: 'LG Channels', appId: 'lgchannels.uk', connected: true, subList: [] },
 ];
 
+// A few of each kind the real TV lists: Freeview, radio, satellite and hidden.
+const channel = (number, name, SVCID, more = {}) => ({ channelId: `1_${number}`, channelNumber: String(number), channelName: name, SVCID, channelTypeId: 1, TV: true, HDTV: / ?HD$/.test(name), Invisible: false, skipped: false, ...more });
+export const CHANNELS = [
+  channel(101, 'BBC ONE WMidHD', 17541), channel(102, 'BBC TWO HD', 17472),
+  channel(1, 'BBC ONE W Mid', 4165), channel(2, 'BBC TWO', 4287), channel(3, 'ITV1', 8262), channel(4, 'Channel 4', 8384), channel(5, '5', 8500),
+  channel(6, 'ITV2', 8325), channel(9, 'BBC FOUR', 4352), channel(10, 'ITV3', 8294), channel(13, 'E4', 8448), channel(14, 'Film4', 8449),
+  channel(17, 'QUEST', 27328), channel(19, 'U&Dave', 19968), channel(23, 'BBC THREE', 4288), channel(26, 'ITV4', 8330), channel(82, 'TalkingPictures TV', 28224), channel(231, 'BBC NEWS', 4415),
+  channel(704, 'BBC Radio 4', 6912, { TV: false, Radio: true }),
+  channel(105, 'Channel 5 HD', 2108, { channelId: '7_105', channelTypeId: 7 }),
+  channel(300, 'Hidden', 99, { Invisible: true }),
+];
+
 export async function startFakeTv({ port = 0, answer = 'accept', deny = [], apps = APPS, inputs = INPUTS, art = () => PNG } = {}) {
   const http = createServer((req, res) => {
     tv.artRequests.push(req.url);
@@ -60,6 +72,7 @@ export async function startFakeTv({ port = 0, answer = 'accept', deny = [], apps
       if (!programme) return null;
       return onLiveTv({ programName: programme.name, description: programme.about, localStartTime: programme.start ?? stamp(programme.from), localEndTime: programme.end ?? stamp(programme.to) });
     },
+    'tv/getChannelList': () => ({ channelList: CHANNELS }),
     'com.webos.applicationManager/getForegroundAppInfo': () => ({ appId: tv.app }),
     'com.webos.service.tvpower/power/getPowerState': () => tv.power,
     'com.webos.applicationManager/listLaunchPoints': () => ({ launchPoints: apps.map(withArt) }),
@@ -68,6 +81,10 @@ export async function startFakeTv({ port = 0, answer = 'accept', deny = [], apps
   };
   const act = {
     'system.launcher/launch': ({ id }) => tv.setApp(id),
+    'tv/openChannel': ({ channelId }) => {
+      const { channelNumber: number, channelName: name } = CHANNELS.find((c) => c.channelId === channelId);
+      if (onLiveTv({})) tv.setChannel({ name, number, programme: tv.programmeOn?.(channelId) ?? { name: `On ${name}`, about: '', from: -600, to: 1200 } });
+    },
     'system/turnOff': () => tv.setPower('Active Standby'),
     'media.controls/play': () => {},
     'media.controls/pause': () => {},
