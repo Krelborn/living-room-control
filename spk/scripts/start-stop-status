@@ -1,0 +1,20 @@
+#!/bin/sh
+# Package Center calls this for Run, Stop, and to see whether the dashboard is running.
+PACKAGE=living-room-control
+LOG=/var/packages/$PACKAGE/shares/$PACKAGE/dashboard.log
+
+# The service belongs to the package's own user, but DSM may call this as root.
+as_package() {
+  if [ "$(id -u)" -eq 0 ]; then sudo -u "$PACKAGE" "$@"; else "$@"; fi
+}
+
+case "$1" in
+  start)
+    # Emptied here rather than by the service, so a restart after a crash keeps the reason.
+    as_package sh -c ': > "$1"' sh "$LOG" 2>/dev/null
+    as_package synosystemctl start "pkguser-$PACKAGE"
+    ;;
+  stop) as_package synosystemctl stop "pkguser-$PACKAGE" ;;
+  status) as_package synosystemctl get-active-status "pkguser-$PACKAGE" ;;
+  *) exit 0 ;;
+esac

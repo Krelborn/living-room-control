@@ -1,0 +1,9 @@
+[Unit]
+Description=Living Room Control
+After=network-online.target
+
+[Service]
+Type=simple
+ExecStart=/var/packages/living-room-control/target/app/start.sh
+Restart=always
+RestartSec=10

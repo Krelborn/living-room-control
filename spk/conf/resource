@@ -1,0 +1,7 @@
+{
+  "systemd-user-unit": {},
+  "data-share": {
+    "shares": [{ "name": "living-room-control", "permission": { "rw": ["living-room-control"] } }]
+  },
+  "port-config": { "protocol-file": "app/living-room-control.sc" }
+}
