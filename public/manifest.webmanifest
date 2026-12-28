@@ -1,0 +1,10 @@
+{
+  "name": "Living room control",
+  "short_name": "Living Room",
+  "id": "/",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#567160",
+  "theme_color": "#567160",
+  "icons": [{ "src": "/icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }]
+}

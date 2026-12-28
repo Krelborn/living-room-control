@@ -13,6 +13,14 @@ Run `npm install` once, then:
 
 To keep it running all the time, and to use it from your phone, see [Running the dashboard on a Synology NAS](docs/nas.md). While it runs there, use `npm run demo` rather than `npm start` to work on it: two real copies would both switch presets.
 
+## On a phone
+
+The page has three tabs, **TV**, **Sound** and **Guide**, with the volume above them on each. A computer or Chromebook shows it all on one page.
+
+- Sliders move by as much as your finger does, from anywhere along them. Tapping one does nothing, so a stray touch can't make it loud.
+- Hold **−** or **+** to keep changing the volume.
+- To put it on the home screen, see [Add it to your phone](docs/nas.md#add-it-to-your-phone).
+
 ## Presets
 
 - The first run saves the sound you already had as **My settings**.
@@ -76,5 +84,6 @@ Edit it, then restart the dashboard. Use the names shown on the page; capitals d
 - `scripts/build.mjs`, `scripts/spk.mjs`, `scripts/tar.mjs`: making the package and the Docker folder
 - `lib/app.mjs`: the web server
 - `public/index.html`: the page
+- `public/icon.png`, `public/manifest.webmanifest`: its icon and name on a phone's home screen
 
 Neither Sonos nor LG documents this kind of local control, so a future update to either could change it.

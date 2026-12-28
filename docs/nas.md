@@ -27,6 +27,13 @@ Your presets, tiles and TV pairing can come from Docker or from your computer.
 
 If you can't open the shared folder, give your account access in Control Panel, Shared Folder, Edit, Permissions.
 
+## Add it to your phone
+
+Open the dashboard on the phone, while it's on your home Wi-Fi.
+
+- **iPhone (Safari):** tap Share, then **Add to Home Screen**. It opens full screen, like an app.
+- **Android (Chrome):** open the menu, then **Add to Home screen**. It opens in Chrome, because Android only installs sites that have a secure (https) address.
+
 ## Update the package
 
 1. On your computer, run `npm run build`.

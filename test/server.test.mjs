@@ -33,7 +33,7 @@ const send = (method, path, body, headers = {}) => new Promise((resolve, reject)
     let text = '';
     for await (const chunk of res) text += chunk;
     const json = res.headers['content-type']?.includes('json') ? JSON.parse(text) : null;
-    resolve({ status: res.statusCode, type: res.headers['content-type'], text, json });
+    resolve({ status: res.statusCode, type: res.headers['content-type'], policy: res.headers['content-security-policy'], text, json });
   });
   req.on('error', reject);
   req.end(body === undefined ? undefined : typeof body === 'string' ? body : JSON.stringify(body));
@@ -43,6 +43,17 @@ test('serves the dashboard page', async () => {
   const { status, type } = await send('GET', '/');
   assert.equal(status, 200);
   assert.match(type, /text\/html/);
+});
+
+test('serves what a phone needs to put the dashboard on its home screen', async () => {
+  const icon = await send('GET', '/icon.png');
+  assert.deepEqual([icon.status, icon.type], [200, 'image/png']);
+  const manifest = await send('GET', '/manifest.webmanifest');
+  assert.deepEqual([manifest.status, manifest.type], [200, 'application/manifest+json']);
+  assert.equal(manifest.json.display, 'standalone');
+  assert.equal(manifest.json.icons[0].src, '/icon.png');
+  assert.match((await send('GET', '/')).policy, /manifest-src 'self'/);
+  assert.equal((await send('GET', '/index.html')).status, 404);
 });
 
 test('state carries the speaker, its settings, the presets and the active one', async () => {
