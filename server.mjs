@@ -18,7 +18,7 @@ const app = createApp({
   link: createLink(() => discover(room)),
   presetsFile: dataFile('presets.json'),
   hosts,
-  tv: { file: dataFile('tv.json') },
+  tv: { file: dataFile('tv.json'), tilesFile: dataFile('tiles.json') },
   follow: { file: dataFile('sources.json') },
 });
 

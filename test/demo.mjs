@@ -17,6 +17,7 @@ const app = createApp({
   hosts: ['localhost', '127.0.0.1'],
   tv: {
     file: join(dir, 'tv.json'),
+    tilesFile: join(dir, 'tiles.json'),
     urlFor: () => tv.url,
     wake: async () => tv.setPower('Active'),
     find: async () => {

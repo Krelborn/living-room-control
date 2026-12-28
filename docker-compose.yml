@@ -11,7 +11,7 @@ services:
       # The TV gives programme times in local time.
       TZ: Europe/London
     volumes:
-      # Presets, what is remembered for each app, and the TV pairing. This folder has to exist.
+      # Presets, the main tiles, what is remembered for each app, and the TV pairing. This folder has to exist.
       - ./data:/app/data
     # It needs no special powers, apart from writing to a folder that belongs to a NAS user.
     cap_drop:
