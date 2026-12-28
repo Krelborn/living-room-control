@@ -14,12 +14,14 @@ let speaker;
 let fake;
 let app;
 let base;
+let find;
 beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), 'both-'));
   speaker = await startFakeSpeaker();
   fake = await startFakeTv();
+  find = async () => ({ host: speaker.host, room: 'Living Room', model: 'Arc Ultra' });
   app = createApp({
-    link: createLink(async () => ({ host: speaker.host, room: 'Living Room', model: 'Arc Ultra' })),
+    link: createLink(() => find()),
     presetsFile: join(dir, 'presets.json'),
     hosts: ['127.0.0.1'],
     tv: { file: join(dir, 'tv.json'), find: async () => ({ uuid: 'tv-1', name: 'LG TV', host: 'tv' }), urlFor: () => fake.url, wake: async () => {}, retryMs: 20, offAfterMs: 60 },
@@ -155,6 +157,40 @@ test('a TV that is off is an ordinary refusal, not a lost speaker', async () => 
   fake.setPower('Active Standby');
   await until(async () => (await state()).tv.status === 'off');
   assert.equal((await send('POST', '/api/tv/open', { id: 'netflix' })).status, 409);
+});
+
+test('the TV still works while the speaker is missing', async () => {
+  find = async () => null;
+  assert.equal((await send('POST', '/api/tv/pair')).status, 200);
+  await until(async () => (await state()).tv?.current?.id === 'netflix', 'Netflix on screen');
+  const { status, json } = await send('POST', '/api/tv/open', { id: 'youtube.leanback.v4' });
+  assert.equal(status, 200);
+  assert.equal(fake.app, 'youtube.leanback.v4');
+  assert.equal(json.state, null);
+  assert.match(json.problem, /speaker was not found/);
+});
+
+test('a speaker lost along the way leaves the TV working, and returns by itself', async () => {
+  await pair();
+  await speaker.stop();
+  assert.equal((await send('POST', '/api/tv/media', { action: 'pause' })).status, 200);
+  assert.equal((await state()).state, null);
+  speaker = await startFakeSpeaker();
+  await until(async () => (await state()).state?.volume === 20, 'the speaker');
+  assert.equal((await state()).problem, undefined);
+});
+
+test('a long search for a missing speaker does not hold up the TV', { timeout: 5000 }, async () => {
+  find = async () => null;
+  await state();
+  find = () => new Promise(() => {});
+  assert.equal((await send('POST', '/api/tv/pair')).status, 200);
+  await until(async () => (await state()).tv?.current?.id === 'netflix', 'Netflix on screen');
+});
+
+test('changing the sound while the speaker is missing is still refused', async () => {
+  find = async () => null;
+  assert.equal((await send('PATCH', '/api/state', { bass: 1 })).status, 503);
 });
 
 test('serves the artwork as an image, and nothing for an unknown app', async () => {

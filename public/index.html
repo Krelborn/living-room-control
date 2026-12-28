@@ -550,6 +550,15 @@ input[type=range]:enabled:active::-moz-range-thumb { transform: scale(1.12); box
   };
 
   const drawRoom = (state, name, tv) => {
+    if (data.problem) {
+      const known = tv.status === 'on' || tv.status === 'off';
+      const showing = known ? tv.live?.channel ?? tv.current?.title ?? 'TV off' : 'No speaker';
+      const programme = tv.live?.programme?.title ?? '';
+      drawScreen(showing, programme);
+      $('model').textContent = `${data.problem}. Trying again.`;
+      $('picture').setAttribute('aria-label', [showing, programme, 'speaker not connected'].filter(Boolean).join(', '));
+      return;
+    }
     const tall = (state.height + 10) / 20;
     $('glow').style.opacity = 0.45 + tall * 0.55;
     $('glow').style.transform = `scale(${0.85 + tall * 0.23})`;
@@ -571,8 +580,8 @@ input[type=range]:enabled:active::-moz-range-thumb { transform: scale(1.12); box
   ].filter(Boolean).join(', ');
 
   const drawPresets = () => {
-    const { presets, active } = data;
-    const signature = JSON.stringify([presets, active]);
+    const { presets, active, problem } = data;
+    const signature = JSON.stringify([presets, active, problem]);
     if (signature === drawnPresets) return;
     drawnPresets = signature;
     const focused = document.activeElement?.dataset?.preset;
@@ -592,7 +601,8 @@ input[type=range]:enabled:active::-moz-range-thumb { transform: scale(1.12); box
     }));
     if (focused) $('presets').querySelector(`[data-preset="${CSS.escape(focused)}"]`)?.focus();
     const preset = presets.find((p) => p.id === active?.id);
-    $('summary').textContent = !preset ? 'No preset chosen'
+    $('summary').textContent = problem ? 'The sound controls will come back when the speaker does.'
+      : !preset ? 'No preset chosen'
       : active.edited ? `You've changed ${preset.name}` : `Using ${preset.name}. Presets never change the volume.`;
     $('saveOver').hidden = $('undo').hidden = !active?.edited;
     $('reset').hidden = !preset?.changed;
@@ -672,11 +682,11 @@ input[type=range]:enabled:active::-moz-range-thumb { transform: scale(1.12); box
   };
 
   const drawTv = () => {
-    const { tv, presets } = data;
+    const { tv, presets, problem } = data;
     $('tv').hidden = $('tvHead').hidden = !tv;
     $('tvFoot').hidden = !tv || !['on', 'off'].includes(tv.status);
     if (!tv) return;
-    const signature = JSON.stringify([tv, presets.map((p) => [p.id, p.name])]);
+    const signature = JSON.stringify([tv, problem, presets.map((p) => [p.id, p.name])]);
     if (signature === drawnTv) return;
     drawnTv = signature;
     const { status, current, follow } = tv;
@@ -700,6 +710,7 @@ input[type=range]:enabled:active::-moz-range-thumb { transform: scale(1.12); box
     $('follow').checked = follow.on;
     $('forget').hidden = !remembered;
     $('followText').textContent = status === 'off' ? 'The TV is off.'
+      : problem ? "Presets can't follow the TV until the speaker is back."
       : !follow.on ? 'The sound stays as it is when you switch app or input.'
       : !current || current.kind === 'home' ? 'Open something to watch, then pick a preset to have it remembered.'
       : remembered ? `${current.title} brings back ${remembered.name}.`
@@ -710,12 +721,14 @@ input[type=range]:enabled:active::-moz-range-thumb { transform: scale(1.12); box
 
   const draw = () => {
     const { state, speaker } = data;
-    for (const [key, slider] of Object.entries(sliders)) drawSlider(slider, state[key]);
-    for (const box of document.querySelectorAll('[data-switch]')) box.checked = state[box.dataset.switch];
-    $(`speech${state.speech}`).checked = true;
-    $('mute').setAttribute('aria-pressed', state.mute);
-    sliders.sub.input.disabled = !state.subOn;
-    $('roomName').textContent = speaker.room;
+    if (state) { // missing until the speaker has been found
+      for (const [key, slider] of Object.entries(sliders)) drawSlider(slider, state[key]);
+      for (const box of document.querySelectorAll('[data-switch]')) box.checked = state[box.dataset.switch];
+      $(`speech${state.speech}`).checked = true;
+      $('mute').setAttribute('aria-pressed', state.mute);
+      sliders.sub.input.disabled = !state.subOn;
+      $('roomName').textContent = speaker.room;
+    }
     drawPresets();
     drawTv();
     drawNow();
@@ -911,7 +924,10 @@ input[type=range]:enabled:active::-moz-range-thumb { transform: scale(1.12); box
     if (key === guide.asking) $('showAbout').textContent = reply?.about ?? '';
   };
 
-  const setOnline = (online) => { for (const f of document.querySelectorAll('fieldset')) f.disabled = !online; };
+  // The TV and the speaker can each be used without the other.
+  const setOnline = (dashboard, speaker = dashboard) => {
+    for (const f of document.querySelectorAll('fieldset')) f.disabled = !(f.matches('#tvHead, #tv fieldset') ? dashboard : speaker);
+  };
 
   let noticeTimer;
   const notify = (text, ms) => {
@@ -922,17 +938,20 @@ input[type=range]:enabled:active::-moz-range-thumb { transform: scale(1.12); box
 
   const accept = (next) => {
     // A control still being moved keeps its newest value until that has been sent.
-    data = { ...next, state: { ...next.state, ...queued } };
+    // While the speaker is missing, its controls stay as they were last seen.
+    data = next.problem ? { ...next, speaker: data?.speaker, state: data?.state, presets: data?.presets ?? [], active: data?.active }
+      : { ...next, state: { ...next.state, ...queued } };
     if ($('notice').dataset.offline) { delete $('notice').dataset.offline; notify(''); }
-    setOnline(true);
+    setOnline(true, !next.problem);
     draw();
   };
 
   const fail = (error) => {
     if (error.status && error.status !== 503) return notify(error.message, 5000);
+    if (error.status && data?.tv) { setOnline(true, false); return notify(error.message, 5000); }
     setOnline(false);
     $('notice').dataset.offline = 1;
-    notify(error.status ? `${error.message}. Trying again.` : 'The dashboard has stopped running. Start it again on your Mac.');
+    notify(error.status ? `${error.message}. Trying again.` : "Can't reach the dashboard. Check that it's running and that this device is on your home network. Trying again.");
     if (!data) { drawScreen('No speaker'); $('model').textContent = 'Not connected'; }
   };
 
