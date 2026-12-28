@@ -1,0 +1,14 @@
+{
+  ".url": {
+    "living-room-control": {
+      "title": "Living Room Control",
+      "desc": "The living room speaker and TV",
+      "icon": "images/icon_256.png",
+      "type": "url",
+      "protocol": "http",
+      "port": "8420",
+      "url": "/",
+      "allUsers": true
+    }
+  }
+}

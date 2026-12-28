@@ -1,0 +1,2 @@
+<!-- The page's own icon. PACKAGE_ICON.PNG and PACKAGE_ICON_256.PNG are this, at 64 and 256 pixels. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="7" fill="#567160"/><rect x="5" y="14" width="22" height="5" rx="2.5" fill="#e3f0e4"/></svg>

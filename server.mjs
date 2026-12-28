@@ -1,13 +1,11 @@
 import { hostname, networkInterfaces } from 'node:os';
-import { fileURLToPath } from 'node:url';
 import { createApp, stopOnSignal } from './lib/app.mjs';
+import { dataFile } from './lib/data.mjs';
 import { createLink, discover } from './lib/sonos.mjs';
 
 const room = process.env.SONOS_ROOM ?? 'Living Room';
 const port = Number(process.env.PORT ?? 8420);
 const lan = process.argv.includes('--lan'); // set by the Dockerfile, so other devices on the network can open it
-
-const dataFile = (name) => fileURLToPath(new URL(`./data/${name}`, import.meta.url));
 
 // Looked up each time: after a power cut, this can start before the network has given the computer its address.
 const addresses = () => Object.values(networkInterfaces()).flat().filter((a) => a.family === 'IPv4' && !a.internal).map((a) => a.address);
