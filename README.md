@@ -1,97 +1,103 @@
-# Living room sound
+<div align="center">
 
-A dashboard for the living room Arc Ultra, Sub 4 and LG TV. It talks to them directly over your home network, with no accounts. Only the [TV guide](#tv-guide) uses the internet, to fetch its listings. It needs Node 20 or newer.
+<img src="public/icon.png" alt="" width="88">
 
-Run `npm install` once, then:
+# Living Room Control
 
-| Command | What it does |
-| --- | --- |
-| `npm start` | Runs the dashboard at http://localhost:8420, for this computer only |
-| `npm run demo` | Runs against a simulated speaker and TV at http://localhost:8421 |
-| `npm run build` | Makes two versions for a NAS in `dist`: a package for Package Center, and a folder for Docker |
-| `npm test` | Runs the tests (they never touch the real speakers or TV) |
+**One page for the TV, the soundbar and what's on tonight.**
 
-To keep it running all the time, and to use it from your phone, see [Running the dashboard on a Synology NAS](docs/nas.md). While it runs there, use `npm run demo` rather than `npm start` to work on it: two real copies would both switch presets.
+A home-made web app that runs my living room: an LG TV, a Sonos Arc Ultra and a Sub 4.<br>
+It talks to them directly over the home network, with no accounts and no cloud.
 
-## On a phone
+<img src="docs/images/desktop.png" alt="The dashboard on a computer: a drawing of the living room with BBC One on the TV, then the volume, what's on now, app tiles and audio presets" width="820">
 
-The page has four tabs, **TV**, **Remote**, **Sound** and **Guide**, with the volume above them on each. A computer or Chromebook shows it all on one page.
+</div>
 
-- Sliders move by as much as your finger does, from anywhere along them. Tapping one does nothing, so a stray touch can't make it loud.
-- Hold **−** or **+** to keep changing the volume.
-- To put it on the home screen, see [Add it to your phone](docs/nas.md#add-it-to-your-phone).
+## Why
 
-## Presets
+The TV has one remote, the soundbar has its own app, and neither knows that a film should sound different from the news. This puts everything on one page, and remembers how each app should sound.
 
-- The first run saves the sound you already had as **My settings**.
-- Presets set bass, treble, loudness, sub, height, speech enhancement and night sound. They never change volume or mute.
-- They are stored in `data/presets.json`. Delete that file to start again; the next run captures the current sound as **My settings**.
+It's built for exactly one living room, and I'm sharing it as it is. If you have similar kit it may well work for you. If not, you can still [try the demo](#try-it-without-the-kit).
 
-## TV
+## What it does
 
-Press **Connect TV** and accept the request on the TV with the remote. This works with LG webOS TVs.
+- **Sound that follows the TV.** Pick **Movies** while you're in Netflix and it comes back the next time you open Netflix. Every app and input can have its own preset.
+- **Presets for how you listen.** Movies, TV shows, Music, Sport, Gaming and Late night, plus your own. They never touch the volume, so nothing gets suddenly loud.
+- **All the Sonos sound controls.** Bass, treble, sub, height, speech enhancement and night sound.
+- **Apps and inputs in one tap.** Netflix, the PlayStation or live TV, with logos from the TV itself.
+- **A Freeview guide.** See what's on now, tonight and tomorrow, and tap a channel to switch to it.
+- **A remote that's never down the sofa.** Arrows, OK, Back and Home, from your phone or your keyboard.
+- **A picture of the room.** The TV in the drawing shows what the real one is on. There's a light and a dark theme, too.
 
-- The main tiles and their order are set in `data/tiles.json` (see [Choosing the main tiles](#choosing-the-main-tiles)). Everything else is under **More apps**. Logos and colours come from the TV itself.
-- While Live TV is on, the page shows the channel and programme. Both come from the TV itself, so nothing is looked up online.
-- The preset you pick while watching an app or input is remembered for it, and comes back about two seconds after you return to it.
-- The sound is left alone on the home screen, on anything with no remembered preset, and while the speaker is playing something other than the TV.
-- Moving a sound control or picking a preset just after switching stops the restore. Unsaved changes are not remembered.
-- Presets only follow the TV while the dashboard is running. A computer that is asleep can't switch them.
-- The TV can't see inside a streaming box or console: everything on it shares one HDMI input.
-- To turn the TV on from the dashboard, the TV must allow being turned on over Wi-Fi in its own settings.
+## On your phone
 
-`data/tv.json` holds the pairing key, and `data/sources.json` what is remembered. Neither is in git. The TV signs its own security certificate, so the connection is encrypted but the TV's identity isn't checked.
+Add it to your home screen, and everything is a thumb's reach away.
 
-### Remote
+<p align="center">
+  <img src="docs/images/phone-tv.png" alt="The TV tab: what's on now, and tiles for apps and inputs" width="24%">
+  <img src="docs/images/phone-remote.png" alt="The Remote tab: arrows, OK, Back and Home" width="24%">
+  <img src="docs/images/phone-sound.png" alt="The Sound tab: audio presets, bass and treble" width="24%">
+  <img src="docs/images/phone-guide.png" alt="The Guide tab: Freeview channels and programmes" width="24%">
+</p>
 
-**Remote** moves around inside the TV's apps: arrows, OK, Back and Home. Hold an arrow to keep going. In many apps OK also pauses and resumes; **Play** and **Pause** are at the top of the TV page.
+<p align="center"><sub>All screenshots are from the demo, so the guide's programmes are made up and app logos are missing.</sub></p>
 
-- On a phone it's a tab. On a computer it's a small panel that stays open while you use the rest of the page. Click the panel and the arrow keys, Enter (OK) and Backspace (Back) work too. Escape closes it.
-- A TV connected before the remote was added needs to accept one more request. Press **Allow remote**, then accept it on the TV. Until then, and if it's declined, everything else carries on as before.
-- It can't type, so searching means using the app's own on-screen keyboard. It may not control a console or streaming box.
+## Get started
 
-### TV guide
+You need [Node.js](https://nodejs.org) 20 or newer.
 
-**TV guide** shows what's on Freeview now, tonight and tomorrow. Tap a channel to switch to it, or a programme for its details. The channel the TV is on is highlighted.
-
-- The channels come from the TV. Only its Freeview channels that have listings are shown, not satellite or radio.
-- The listings come from Freeview's website, because the TV's own are too patchy. They are fetched only while the guide is open, at most every three hours, and the last ones are kept in `data/guide.json`. Freeview is told only the region and which programme's details to show.
-- The region is worked out from the TV's BBC One and ITV1. Northern Ireland and some English regions aren't recognised yet; there, the guide shows only the channels.
-- Freeview doesn't document these listings, so they could stop working. The guide then shows the last ones it saved, and changing channel still works.
-- A TV connected before the guide was added may need connecting again, so it can share its channels.
-
-### Choosing the main tiles
-
-The first run creates `data/tiles.json`, a list of names in the order they appear:
-
-```json
-["Live TV", "Netflix", "YouTube", "Switch 2"]
+```bash
+git clone https://github.com/Krelborn/living-room-control.git
+cd living-room-control
+npm install
 ```
 
-Edit it, then restart the dashboard. Use the names shown on the page; capitals don't matter. The TV's own id for an app, such as `youtube.leanback.v4`, works too. Names the TV doesn't have are skipped. If the file has a mistake in it, the log says so and the usual tiles are shown until it is fixed. Delete the file to go back to the usual tiles.
+### Try it without the kit
 
-## Settings
+```bash
+npm run demo
+```
 
-- `SONOS_ROOM="Living Room"`: which room to control. The controls assume an Arc Ultra with a sub.
-- `PORT=8420`: which port to use.
-- `DATA_DIR=data`: the folder for presets, tiles and the TV pairing.
+Open http://localhost:8421 and press **Connect TV**. The speaker and TV are simulated, and the TV accepts by itself after a few seconds.
 
-## Layout
+### Use it with your own
 
-- `server.mjs`: start-up and options
-- `lib/sonos.mjs`: finding the speaker, reading and changing its settings
-- `lib/presets.mjs`: the built-in presets and saved ones
-- `lib/tv.mjs`: finding, pairing with and controlling the TV
-- `lib/tiles.mjs`, `lib/art.mjs`: choosing and ordering the TV tiles, and fetching their artwork
-- `lib/live.mjs`: tidying up channel and programme details
-- `lib/guide.mjs`: fetching, saving and matching the TV guide's listings
-- `lib/follow.mjs`: remembering a preset for each app or input
-- `lib/ssdp.mjs`, `lib/store.mjs`, `lib/data.mjs`: searching the network, saving files, and where they are kept
-- `spk/`: what DSM needs to run it as a package on a NAS
-- `Dockerfile`, `docker-compose.yml`: running it in Docker on a NAS
-- `scripts/build.mjs`, `scripts/spk.mjs`, `scripts/tar.mjs`: making the package and the Docker folder
-- `lib/app.mjs`: the web server
-- `public/index.html`: the page
-- `public/icon.png`, `public/manifest.webmanifest`: its icon and name on a phone's home screen
+| | What it's made for |
+| --- | --- |
+| **Speaker** | A Sonos Arc Ultra with a Sub. Other Sonos soundbars are untested. |
+| **TV** | An LG TV with webOS. Mine is a G1. |
+| **TV guide** | Freeview, so UK only. Everything else works without it. |
 
-Neither Sonos nor LG documents this kind of local control, so a future update to either could change it.
+1. Run this on a computer on the same network. If your Sonos room isn't called "Living Room", put its name in:
+
+   ```bash
+   SONOS_ROOM="Living Room" npm start
+   ```
+
+2. Open http://localhost:8420. The sound you have now is saved as **My settings**, so you can always go back to it.
+3. Press **Connect TV**, then accept the request on the TV with its remote.
+
+That only opens on the same computer. To open it from your phone as well, start it with `npm start -- --lan` and use the address it prints.
+
+### Keep it running
+
+Presets only follow the TV while the app is running, so it's best on something that's always on. Mine runs on a Synology NAS, as a package or in Docker: see [Running the dashboard on a Synology NAS](docs/nas.md).
+
+> [!IMPORTANT]
+> There's no password: anyone on your Wi-Fi can use it once it's open to other devices. Keep it on your home network, and don't forward its port on your router.
+
+## Find out more
+
+- [Using the dashboard](docs/using.md): how everything behaves, choosing your tiles, and settings
+- [Running it on a Synology NAS](docs/nas.md): installing, updating, and adding it to your phone
+- [Working on the dashboard](docs/development.md): the code, the tests and the demo
+
+## Good to know
+
+- Only the TV guide uses the internet, to fetch listings from Freeview's website.
+- Sonos, LG and Freeview don't document the ways this talks to them, so an update to any of them could break something.
+- This is a personal project, not connected with or endorsed by Sonos, LG or Freeview.
+
+## Licence
+
+[MIT](LICENSE)

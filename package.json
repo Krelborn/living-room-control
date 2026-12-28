@@ -1,8 +1,8 @@
 {
-  "name": "living-room-sound",
+  "name": "living-room-control",
   "version": "1.0.0",
   "private": true,
-  "description": "Local dashboard for a Sonos Arc Ultra and Sub 4",
+  "description": "A home-made web app for an LG TV and a Sonos Arc Ultra, on your own network",
   "type": "module",
   "engines": {
     "node": ">=20"
@@ -15,5 +15,6 @@
   },
   "dependencies": {
     "ws": "^8.23.4"
-  }
+  },
+  "license": "MIT"
 }
