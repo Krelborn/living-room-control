@@ -28,9 +28,9 @@
 **Files:** `lib/data.mjs`, `server.mjs`, `README.md` (Settings and Layout), `test/data.test.mjs`
 **Produces:** `dataFile(name: string, env = process.env): string`, moved out of `server.mjs`, which uses it for all five data files. `DATA_DIR` is the folder; unset or empty means `data` beside `server.mjs`.
 
-- [ ] Tests, on the paths alone so nothing searches the real network: `dataFile('tv.json', { DATA_DIR: '/x/y' })` is `/x/y/tv.json`; with `{}` or `{ DATA_DIR: '' }` it is `<repo>/data/tv.json`.
-- [ ] Run `node --test test/data.test.mjs`: fails. Implement: passes, and so does `npm test`.
-- [ ] Commit.
+- [x] Tests, on the paths alone so nothing searches the real network: `dataFile('tv.json', { DATA_DIR: '/x/y' })` is `/x/y/tv.json`; with `{}` or `{ DATA_DIR: '' }` it is `<repo>/data/tv.json`.
+- [x] Run `node --test test/data.test.mjs`: fails. Implement: passes, and so does `npm test`.
+- [x] Commit.
 
 ### Task 2: Build the package
 
@@ -54,8 +54,8 @@
 
 **start-stop-status:** `start` empties the log and then starts the unit, so a restart after a crash keeps the reason. `stop` and `status` use `synosystemctl stop` and `get-active-status`. When run as root, all three go through `sudo -u living-room-control`, as Homebridge's package does.
 
-- [ ] Tests for `tar`: the system `tar -tvf` lists the names, modes and sizes given; a body that isn't a multiple of 512 bytes comes back unchanged; a 101-byte name throws.
-- [ ] Tests for `buildSpk`, unpacking with the system `tar`:
+- [x] Tests for `tar`: the system `tar -tvf` lists the names, modes and sizes given; a body that isn't a multiple of 512 bytes comes back unchanged; a 101-byte name throws.
+- [x] Tests for `buildSpk`, unpacking with the system `tar`:
   - the outer and inner files are exactly those in **Layout**; every script has mode `755`; `INFO` has every value above
   - the package's user, shared folder, unit and port agree across `INFO`, `conf`, `start.sh`, the `.sc` file and `ui/config`
   - `.DS_Store` and `data` never go in
@@ -63,25 +63,25 @@
   - an empty `modules` folder rejects with a message containing `npm install`
   - the unpacked app imports `ws` and serves the page (as the last test in `test/build.test.mjs` does), with no link to the repo's `node_modules`
   - `sh -n` accepts every script
-- [ ] Run `node --test test/spk.test.mjs`: fails. Implement: passes.
-- [ ] Make `npm run build` produce both, and print both paths with a line on how to use each. `build(out)` keeps its signature. `npm test` passes.
-- [ ] Commit.
+- [x] Run `node --test test/spk.test.mjs`: fails. Implement: passes.
+- [x] Make `npm run build` produce both, and print both paths with a line on how to use each. `build(out)` keeps its signature. `npm test` passes.
+- [x] Commit.
 
 ### Task 3: Prove it on the NAS
 
 Matt does the steps in DSM; nothing here is changed on the NAS without him.
 
-- [ ] Check the DSM version is 7.2 or newer and that Package Center offers Node.js v22. If not, stop and revisit the design.
-- [ ] Back up the Docker `data` folder, stop the Docker project, and install the `.spk`. The page opens on port 8420 from the Package Center link and from a phone.
-- [ ] Stop the package, copy the old `data` files into the shared folder, and run it. Presets and tiles are back, the TV doesn't ask to pair, and saving a preset works.
-- [ ] Build again and install over the top. The version goes up, and presets and pairing are still there.
-- [ ] Restart the NAS. The dashboard comes back by itself.
-- [ ] Fix what this finds, with a test where one is possible, and record the results under the spec's last heading. If it can't be made to work, start the Docker project again.
+- [x] Check the DSM version is 7.2 or newer and that Package Center offers Node.js v22. If not, stop and revisit the design.
+- [x] Back up the Docker `data` folder, stop the Docker project, and install the `.spk`. The page opens on port 8420 from the Package Center link and from a phone.
+- [x] Stop the package, copy the old `data` files into the shared folder, and run it. Presets and tiles are back, the TV doesn't ask to pair, and saving a preset works.
+- [x] Build again and install over the top. The version goes up, and presets and pairing are still there.
+- [x] Restart the NAS. The dashboard comes back by itself.
+- [x] Fix what this finds, with a test where one is possible, and record the results under the spec's last heading. If it can't be made to work, start the Docker project again.
 
 ### Task 4: Instructions
 
 **Files:** `docs/nas.md`, `README.md`
 
-- [ ] `docs/nas.md`: lead with the package (install, update, move from Docker, choose the tiles, read the log, uninstall), using only steps that worked in Task 3. Keep the Docker steps as the alternative. Say to run only one at a time.
-- [ ] `README.md`: update `npm run build`, the Layout list and the NAS paragraph.
-- [ ] `npm test` passes. Commit.
+- [x] `docs/nas.md`: lead with the package (install, update, move from Docker, choose the tiles, read the log, uninstall), using only steps that worked in Task 3. Keep the Docker steps as the alternative. Say to run only one at a time.
+- [x] `README.md`: update `npm run build`, the Layout list and the NAS paragraph.
+- [x] `npm test` passes. Commit.

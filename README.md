@@ -8,7 +8,7 @@ Run `npm install` once, then:
 | --- | --- |
 | `npm start` | Runs the dashboard at http://localhost:8420, for this computer only |
 | `npm run demo` | Runs against a simulated speaker and TV at http://localhost:8421 |
-| `npm run build` | Makes `dist/living-room-control`, ready to copy to a NAS |
+| `npm run build` | Makes two versions for a NAS in `dist`: a package for Package Center, and a folder for Docker |
 | `npm test` | Runs the tests (they never touch the real speakers or TV) |
 
 To keep it running all the time, and to use it from your phone, see [Running the dashboard on a Synology NAS](docs/nas.md). While it runs there, use `npm run demo` rather than `npm start` to work on it: two real copies would both switch presets.
@@ -71,8 +71,9 @@ Edit it, then restart the dashboard. Use the names shown on the page; capitals d
 - `lib/guide.mjs`: fetching, saving and matching the TV guide's listings
 - `lib/follow.mjs`: remembering a preset for each app or input
 - `lib/ssdp.mjs`, `lib/store.mjs`, `lib/data.mjs`: searching the network, saving files, and where they are kept
-- `Dockerfile`, `docker-compose.yml`: running it on a NAS
-- `scripts/build.mjs`: gathering the files for the NAS
+- `spk/`: what DSM needs to run it as a package on a NAS
+- `Dockerfile`, `docker-compose.yml`: running it in Docker on a NAS
+- `scripts/build.mjs`, `scripts/spk.mjs`, `scripts/tar.mjs`: making the package and the Docker folder
 - `lib/app.mjs`: the web server
 - `public/index.html`: the page
 

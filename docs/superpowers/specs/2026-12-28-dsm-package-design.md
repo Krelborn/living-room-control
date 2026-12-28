@@ -37,6 +37,8 @@ From Synology's developer guide, and [Homebridge's package](https://github.com/h
 - **Time zone:** Europe/London, as in Docker.
 - **The archive** is written by a small script in the repo, not `tar`, which adds stray files on a Mac. No new dependencies.
 
-## Not proven until it runs on the NAS
+## Proven on the NAS
 
-The first working package goes on the NAS before the instructions are written. It has to install, find the speaker and TV, read files copied into the shared folder, and keep its data through an update. The NAS's DSM version and support for Node.js 22 are checked then too.
+Matt tried it on DSM 7.4.1 on 28 December 2026. It installed, opened from Package Center and a phone, read the files copied from Docker (presets, tiles, TV pairing) and saved a preset. An update over the top kept everything, and it came back by itself after a NAS restart. Uninstalling hasn't been tried.
+
+Node.js 22 stops getting security fixes in April 2027, so the package should move to 26, which this NAS also offers.
