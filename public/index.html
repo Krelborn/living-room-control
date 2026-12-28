@@ -198,7 +198,7 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 20px 0
 .pad [data-button=left] { grid-area: 1 / 1 / 4 / 4; clip-path: polygon(0 0, 0 100%, 50% 50%); place-items: center start; padding-left: 9%; }
 .pad [data-button=right] { grid-area: 1 / 1 / 4 / 4; clip-path: polygon(100% 0, 100% 100%, 50% 50%); place-items: center end; padding-right: 9%; }
 .pad [data-button=ok] { grid-area: 2 / 2; z-index: 1; margin: -7%; border-radius: 50%; background: var(--accent); color: var(--on-accent); box-shadow: 0 0 0 4px var(--bg); font-size: calc(var(--pad) * .1); font-weight: 600; }
-.keys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.keys { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
 .keys button { display: grid; place-items: center; align-content: center; gap: 1px; min-height: 52px; padding: 0; border: 0; border-radius: 14px; background: var(--tile); font-size: 12px; line-height: 1.2; transition: background-color .16s, transform .12s; }
 .keys svg { width: 22px; height: 22px; }
 .remote .hint { text-align: center; font-size: 12px; }
@@ -573,8 +573,6 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
     <div class="keys">
       <button type="button" data-button="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5L4.5 9.5l4 4M4.5 9.5H15a4.5 4.5 0 0 1 0 9h-4"/></svg>Back</button>
       <button type="button" data-button="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5L12 4.5l8 7M6.5 9.5v10h11v-10"/></svg>Home</button>
-      <button type="button" data-media="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg>Play</button>
-      <button type="button" data-media="pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6v12M15.5 6v12"/></svg>Pause</button>
     </div>
     <p class="hint typing">Arrows, Enter and Backspace work too</p>
   </fieldset>
@@ -1405,7 +1403,6 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
     const { button: name } = button.dataset;
     if (ARROWS.includes(name)) repeating(button, (again) => press(name, again)); else button.addEventListener('click', () => press(name));
   }
-  for (const button of document.querySelectorAll('[data-media]')) button.addEventListener('click', () => tvAct('POST', '/api/tv/media', { action: button.dataset.media }));
   $('openRemote').addEventListener('click', () => float(!floating));
   $('closeRemote').addEventListener('click', () => float(false));
   $('remotePower').addEventListener('click', () => $('tvPower').click());

@@ -44,7 +44,7 @@ Press **Connect TV** and accept the request on the TV with the remote. This work
 
 ### Remote
 
-**Remote** moves around inside the TV's apps: arrows, OK, Back, Home, Play and Pause. Hold an arrow to keep going.
+**Remote** moves around inside the TV's apps: arrows, OK, Back and Home. Hold an arrow to keep going. In many apps OK also pauses and resumes; **Play** and **Pause** are at the top of the TV page.
 
 - On a phone it's a tab. On a computer it's a small panel that stays open while you use the rest of the page. Click the panel and the arrow keys, Enter (OK) and Backspace (Back) work too. Escape closes it.
 - A TV connected before the remote was added needs to accept one more request. Press **Allow remote**, then accept it on the TV. Until then, and if it's declined, everything else carries on as before.
