@@ -25,6 +25,7 @@ It's built for exactly one living room, and I'm sharing it as it is. If you have
 - **Presets for how you listen.** Movies, TV shows, Music, Sport, Gaming and Late night, plus your own. They never touch the volume, so nothing gets suddenly loud.
 - **All the Sonos sound controls.** Bass, treble, sub, height, speech enhancement and night sound.
 - **Apps and inputs in one tap.** Netflix, the PlayStation or live TV, with logos from the TV itself.
+- **Radio without the TV.** Live stations from your Sonos favourites sit beside the TV's apps, and play with the TV off.
 - **A Freeview guide.** See what's on now, tonight and tomorrow, and tap a channel to switch to it.
 - **A remote that's never down the sofa.** Arrows, OK, Back and Home, from your phone or your keyboard.
 - **A picture of the room.** The TV in the drawing shows what the real one is on. There's a light and a dark theme, too.
@@ -40,7 +41,7 @@ Add it to your home screen, and everything is a thumb's reach away.
   <img src="docs/images/phone-guide.png" alt="The Guide tab: Freeview channels and programmes" width="24%">
 </p>
 
-<p align="center"><sub>All screenshots are from the demo, so the guide's programmes are made up and app logos are missing.</sub></p>
+<p align="center"><sub>All screenshots are from the demo, so the guide's programmes are made up and the logos are missing.</sub></p>
 
 ## Get started
 
@@ -94,7 +95,7 @@ Presets only follow the TV while the app is running, so it's best on something t
 
 ## Good to know
 
-- Only the TV guide uses the internet, to fetch listings from Freeview's website.
+- It uses the internet for two things: listings from Freeview's website, and radio stations' logos. The Sonos fetches the radio itself.
 - Sonos, LG and Freeview don't document the ways this talks to them, so an update to any of them could break something.
 - This is a personal project, not connected with or endorsed by Sonos, LG or Freeview.
 

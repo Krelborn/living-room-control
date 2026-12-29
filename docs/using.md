@@ -16,14 +16,25 @@ The page has four tabs, **TV**, **Remote**, **Sound** and **Guide**, with the vo
 - Presets set bass, treble, loudness, sub, height, speech enhancement and night sound. They never change volume or mute.
 - They are stored in `data/presets.json`. Delete that file to start again; the next run captures the current sound as **My settings**.
 
+## Radio
+
+Live stations saved in your Sonos favourites sit beside **Live TV**. Tap one and it plays on the speaker, whether the TV is on or off. To add one, save it as a favourite in the Sonos app; it appears here within a minute or so.
+
+- Only live stations are shown, not catch-up shows, playlists or folders such as "Listen Live".
+- With the TV on, its picture stays and the radio replaces its sound. Pick anything on the TV to get the sound back, including what is already on. **Stop** does the same; with the TV off, it leaves silence.
+- Turning the TV on takes over from the radio, as long as TV Autoplay is on for the room in the Sonos app.
+- Radio uses the **Music** preset until you pick another while it's playing. That one is then remembered for every station. With **Presets follow the TV** off, the sound stays as it is.
+- If the room is grouped under another one, it leaves the group to play the station.
+- The TV doesn't need to be connected to the dashboard. Station logos come from the stations' own websites.
+
 ## TV
 
 Press **Connect TV** and accept the request on the TV with the remote. This works with LG webOS TVs.
 
 - The main tiles and their order are set in `data/tiles.json` (see [Choosing the main tiles](#choosing-the-main-tiles)). Everything else is under **More apps**. Logos and colours come from the TV itself.
 - While Live TV is on, the page shows the channel and programme. Both come from the TV itself, so nothing is looked up online.
-- The preset you pick while watching an app or input is remembered for it, and comes back about two seconds after you return to it.
-- The sound is left alone on the home screen, on anything with no remembered preset, and while the speaker is playing something other than the TV.
+- The preset you pick while watching an app or input is remembered for it, and comes back about two seconds after you return to it. To change it, pick another.
+- The sound is left alone on the home screen, on anything with no remembered preset, and while the speaker is playing something other than the TV. When the TV's sound comes back, so does its preset.
 - Moving a sound control or picking a preset just after switching stops the restore. Unsaved changes are not remembered.
 - Presets only follow the TV while the dashboard is running. A computer that is asleep can't switch them.
 - The TV can't see inside a streaming box or console: everything on it shares one HDMI input.
@@ -57,7 +68,7 @@ The first run creates `data/tiles.json`, a list of names in the order they appea
 ["Live TV", "Netflix", "YouTube", "Switch 2"]
 ```
 
-Edit it, then restart the dashboard. Use the names shown on the page; capitals don't matter. The TV's own id for an app, such as `youtube.leanback.v4`, works too. Names the TV doesn't have are skipped. If the file has a mistake in it, the log says so and the usual tiles are shown until it is fixed. Delete the file to go back to the usual tiles.
+Edit it, then restart the dashboard. Use the names shown on the page; capitals don't matter. The TV's own id for an app, such as `youtube.leanback.v4`, works too. Radio stations can be listed too; any that aren't go straight after Live TV. Names the TV doesn't have are skipped. If the file has a mistake in it, the log says so and the usual tiles are shown until it is fixed. Delete the file to go back to the usual tiles.
 
 ## Settings
 
