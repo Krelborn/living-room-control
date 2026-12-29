@@ -15,7 +15,7 @@ It needs DSM 7.2 or newer.
 5. Click **Open**, or go to `http://<the NAS's name>.local:8420`. The NAS's IP address works too.
 6. Press **Connect TV** and accept the request with the remote.
 
-The TV guide needs the NAS to have internet access.
+The TV guide and the radio stations' logos need the NAS to have internet access.
 
 ### Bring your presets with you
 

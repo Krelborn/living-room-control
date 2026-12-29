@@ -3,6 +3,7 @@ import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { createApp, stopOnSignal } from '../lib/app.mjs';
+import { NoArt } from '../lib/art.mjs';
 import { createLink } from '../lib/sonos.mjs';
 import { fakeFreeview } from './fake-guide.mjs';
 import { startFakeSpeaker } from './fake-speaker.mjs';
@@ -30,6 +31,7 @@ const app = createApp({
   },
   follow: { file: join(dir, 'sources.json') },
   guide: { file: join(dir, 'guide.json'), fetchJson: fakeFreeview().fetchJson },
+  radio: { fetchArt: async () => { throw new NoArt('The demo has no artwork'); } },
 });
 stopOnSignal(app);
 app.listen(port, '127.0.0.1', () => console.log(`Demo dashboard: http://localhost:${app.address().port}`));

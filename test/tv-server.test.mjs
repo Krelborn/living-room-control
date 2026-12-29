@@ -136,10 +136,8 @@ test('deleting a preset forgets it', async () => {
   assert.equal((await send('DELETE', '/api/presets/movies')).json.tv.follow.preset, null);
 });
 
-test('forgets on request, and can be switched off', async () => {
+test('following can be switched off', async () => {
   await pair();
-  await send('POST', '/api/presets/movies/apply');
-  assert.equal((await send('DELETE', '/api/tv/memory')).json.tv.follow.preset, null);
   assert.equal((await send('PATCH', '/api/tv/follow', { on: false })).json.tv.follow.on, false);
 });
 

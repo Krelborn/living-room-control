@@ -188,11 +188,83 @@ test('switched back on, it catches up with what is on screen', async () => {
 
 test('refuses anything but on or off', () => assert.throws(() => follower.setOn('yes'), { name: 'InvalidSetting' }));
 
-test('forgets the current source', async () => {
+test('radio uses Music until another preset is picked for it, and remembers that after a restart', async () => {
+  assert.equal(follower.radioPreset(), 'music');
+  follower.rememberRadio('sport');
+  await follower.stop();
+  follower = make();
+  await follower.start();
+  assert.equal(follower.radioPreset(), 'sport');
+});
+
+test('radio goes back to Music when its preset is deleted', () => {
+  follower.rememberRadio('sport');
+  follower.forgetPreset('movies');
+  assert.equal(follower.radioPreset(), 'sport');
+  follower.forgetPreset('sport');
+  assert.equal(follower.radioPreset(), 'music');
+});
+
+test('radio has no preset, and is given none, while following is off', () => {
+  follower.setOn(false);
+  follower.rememberRadio('sport');
+  assert.equal(follower.radioPreset(), null);
+  follower.setOn(true);
+  assert.equal(follower.radioPreset(), 'music');
+});
+
+test('holds on to the sound the TV had, through a restart, until it is let go', async () => {
+  const sound = { bass: -3, treble: 0, loudness: true, subOn: true, sub: 6, height: 5, speech: 0, night: false };
+  assert.equal(follower.held(), null);
+  follower.hold({ chosen: 'mine', sound });
+  follower.hold({ chosen: 'music', sound: { ...sound, bass: 1 } }); // by now that is the radio's
+  await follower.stop();
+  follower = make();
+  await follower.start();
+  assert.deepEqual(follower.held(), { chosen: 'mine', sound });
+  follower.letGo();
+  await follower.stop();
+  follower = make();
+  await follower.start();
+  assert.equal(follower.held(), null);
+});
+
+test('a held sound that makes no sense is dropped', async () => {
+  for (const held of ['loud', { chosen: 'mine' }, { chosen: 'mine', sound: { bass: 99 } }]) {
+    await follower.stop();
+    await writeFile(file, JSON.stringify({ on: true, last: null, remembered: {}, held }));
+    follower = make();
+    await follower.start();
+    assert.equal(follower.held(), null);
+  }
+});
+
+test('files from before radio still load', async () => {
+  await follower.stop();
+  await writeFile(file, JSON.stringify({ on: true, last: null, remembered: { netflix: 'movies' } }));
+  follower = make();
+  await follower.start();
+  assert.equal(follower.radioPreset(), 'music');
+  await watch('netflix');
+  assert.deepEqual(restored, ['movies']);
+});
+
+test('looks again at what is on when the TV sound comes back', async () => {
   await watch('netflix');
   follower.remember('movies', true);
-  follower.forget();
-  assert.equal(follower.snapshot().preset, null);
+  await watch('netflix');
+  restored = [];
+  follower.soundBack();
+  await settle();
+  assert.deepEqual(restored, ['movies again']);
+});
+
+test('the TV sound coming back means nothing while the TV is off or on its home screen', async () => {
+  follower.soundBack();
+  await watch('com.webos.app.home');
+  follower.soundBack();
+  await settle();
+  assert.deepEqual(restored, []);
 });
 
 test('forgets a deleted preset everywhere', async () => {

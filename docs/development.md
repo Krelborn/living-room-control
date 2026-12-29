@@ -14,13 +14,14 @@ If a copy is already running on a NAS, use `npm run demo` rather than `npm start
 ## Layout
 
 - `server.mjs`: start-up and options
-- `lib/sonos.mjs`: finding the speaker, reading and changing its settings
+- `lib/sonos.mjs`: finding the speaker, reading and changing its settings, and what it plays
+- `lib/radio.mjs`: live stations from the Sonos favourites
 - `lib/presets.mjs`: the built-in presets and saved ones
 - `lib/tv.mjs`: finding, pairing with and controlling the TV
 - `lib/tiles.mjs`, `lib/art.mjs`: choosing and ordering the TV tiles, and fetching their artwork
 - `lib/live.mjs`: tidying up channel and programme details
 - `lib/guide.mjs`: fetching, saving and matching the TV guide's listings
-- `lib/follow.mjs`: remembering a preset for each app or input
+- `lib/follow.mjs`: remembering a preset for each app or input, and for radio
 - `lib/ssdp.mjs`, `lib/store.mjs`, `lib/data.mjs`: searching the network, saving files, and where they are kept
 - `spk/`: what DSM needs to run it as a package on a NAS
 - `Dockerfile`, `docker-compose.yml`: running it in Docker on a NAS

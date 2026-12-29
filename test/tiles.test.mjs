@@ -73,3 +73,24 @@ for (const [given, tidy] of [
   ['Switch2 Game Console', 'Switch 2'], ['Nintendo Switch 2', 'Switch 2'], ['PS5 Game Console', 'PlayStation 5'],
   ['PlayStation 5', 'PlayStation 5'], ['Xbox Game Console', 'Xbox'], ['HDMI 4', 'HDMI 4'],
 ]) test(`calls "${given}" ${tidy}`, () => assert.equal(tidyName(given), tidy));
+
+const RADIO = [{ id: 'radio-1', title: 'Radio 2', kind: 'radio' }, { id: 'radio-2', title: 'Radio 4 Extra', kind: 'radio' }];
+const LIVE = { id: 'live', title: 'Live TV' };
+const NETFLIX = { id: 'netflix', title: 'Netflix' };
+const named = (items) => items.map((i) => i.title);
+
+test('stations follow Live TV', () => {
+  const { strip, more } = arrange([NETFLIX, LIVE, { id: 'itvx', title: 'ITVX' }], ['Live TV', 'Netflix'], RADIO);
+  assert.deepEqual(named(strip), ['Live TV', 'Radio 2', 'Radio 4 Extra', 'Netflix']);
+  assert.deepEqual(named(more), ['ITVX']);
+});
+
+test('a station named in tiles.json goes where it is named', () => {
+  const { strip } = arrange([LIVE, NETFLIX], ['Netflix', 'radio 4 extra', 'Live TV'], RADIO);
+  assert.deepEqual(named(strip), ['Netflix', 'Radio 4 Extra', 'Live TV', 'Radio 2']);
+});
+
+test('stations come first when there is no Live TV', () => {
+  assert.deepEqual(arrange([], ['Live TV', 'Netflix'], RADIO), { strip: RADIO, more: [] });
+  assert.deepEqual(named(arrange([LIVE, NETFLIX], ['Netflix'], RADIO).strip), ['Radio 2', 'Radio 4 Extra', 'Netflix']);
+});

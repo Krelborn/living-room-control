@@ -8,6 +8,7 @@ import { afterEach, beforeEach, test } from 'node:test';
 import { createApp } from '../lib/app.mjs';
 import { createLink } from '../lib/sonos.mjs';
 import { startFakeSpeaker } from './fake-speaker.mjs';
+import { until } from './fake-tv.mjs';
 
 let dir;
 let speaker;
@@ -37,7 +38,7 @@ const send = (method, path, { body, host = `127.0.0.1:${port}` } = {}) => new Pr
 test('a preset being chosen when it is told to stop is finished and saved', async () => {
   await send('GET', '/api/state');
   const choosing = send('POST', '/api/presets/night/apply', { body: {} });
-  await new Promise((done) => setTimeout(done, 5));
+  await until(() => speaker.writes.length, 'the first change to reach the speaker');
   await app.stop();
   assert.equal(await choosing, 200);
   assert.equal(JSON.parse(await readFile(join(dir, 'presets.json'), 'utf8')).chosen, 'night');

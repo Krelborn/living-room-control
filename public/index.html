@@ -93,14 +93,14 @@ section { padding-top: 28px; }
 .preset[aria-pressed=true] span { color: inherit; }
 .preset.edited { background: var(--tile); color: inherit; box-shadow: inset 0 0 0 3px var(--accent); }
 .preset.edited span { color: var(--soft); }
-.manage { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 14px; }
-.manage p { margin-right: auto; padding-right: 12px; }
+.manage { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }
 .plain, .strong { min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1px solid var(--line); background: none; }
 .strong { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 
 .tvhead { display: flex; align-items: center; gap: 8px; min-height: 44px; padding-top: 22px; }
 #tv { padding-top: 12px; }
-.tvhead h2 { margin-right: auto; }
+.tvhead h2 { margin-right: auto; line-height: 44px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* as tall as its buttons, so nothing moves when one appears */
+.tvhead button { flex: none; }
 .tiles { display: grid; grid-template-columns: var(--columns); gap: 18px var(--gap); margin-top: 14px; }
 .tile { display: block; width: 100%; padding: 0; border: 0; background: none; text-align: center; }
 .tile:focus-visible { outline: none; }
@@ -108,6 +108,7 @@ section { padding-top: 28px; }
   box-shadow: 0 3px 8px #0003; transition: transform .2s ease-out, box-shadow .2s ease-out; container-type: inline-size; }
 .face::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(165deg, #ffffff2e, #fff0 42%); box-shadow: inset 0 0 0 1px #0000001f, inset 0 1px 0 #ffffff38; }
 .face img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.face .logo { inset: 11%; width: 78%; height: 78%; }
 .face svg { width: 44cqw; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .face b { padding: 0 8%; font-size: clamp(12px, 14cqw, 18px); font-weight: 600; line-height: 1.15; overflow-wrap: anywhere; }
 .name { display: block; margin-top: 9px; font-size: 14px; line-height: 1.25; color: var(--soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: color .2s, transform .2s; }
@@ -138,9 +139,8 @@ section { padding-top: 28px; }
 .now progress::-moz-progress-bar { background: var(--accent); }
 #nowAbout { margin-top: 10px; }
 .now + .tiles { margin-top: 20px; }
-.follow { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 14px; }
-.follow p { flex: 1 1 260px; color: var(--soft); }
-.follow .switch { margin: 0 0 0 auto; gap: 14px; }
+.follow { display: flex; justify-content: flex-end; margin-top: 14px; }
+.follow .switch { margin: 0; gap: 14px; }
 .connect { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 6px; }
 .connect p { flex: 1 1 300px; }
 .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 36px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; color: var(--soft); }
@@ -179,7 +179,7 @@ dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 20px 0
 }
 #quieter, #louder, .pad button { touch-action: none; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 
-.dock, .watching { display: none; }
+.dock { display: none; }
 
 /* The remote: a floating panel on a computer, a tab on a phone. */
 .remote { --pad: 176px; position: fixed; z-index: 3; right: max(20px, env(safe-area-inset-right)); bottom: 20px; width: 260px; max-height: calc(100dvh - 40px); padding: 10px 16px 14px; overflow-y: auto; border: 1px solid var(--line); border-radius: 20px; background: var(--bg); box-shadow: 0 12px 40px #0004; }
@@ -327,7 +327,6 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
   .tune > :last-child { grid-column: 1 / -1; }
 }
 @media (max-width: 640px) { .tune { grid-template-columns: minmax(0, 1fr); } }
-@media (max-width: 760px) { .manage p { flex-basis: 100%; } }
 @media (max-width: 480px) {
   :root { --columns: repeat(3, minmax(0, 1fr)); --gap: 12px; }
   #moreDialog .tiles { grid-template-columns: var(--columns); }
@@ -370,9 +369,7 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
   .level { display: none; }
   #tvPower { position: absolute; z-index: 1; top: calc(12px + env(safe-area-inset-top)); right: var(--edge); background: #ffffff29; color: #fff; }
   .tvhead { padding-top: 12px; }
-  .tvhead h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .watching { display: inline; }
-  .unwatched, #openGuide, #closeGuide, #openRemote, #closeRemote, .remote .typing { display: none; }
+  #openGuide, #closeGuide, #openRemote, #closeRemote, .remote .typing { display: none; }
   #tv { padding-top: 0; }
   .tiles { gap: 14px var(--gap); margin-top: 10px; }
   .name { margin-top: 6px; }
@@ -453,9 +450,10 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
 
 <main class="wrap" id="main">
   <fieldset disabled class="tvhead" id="tvHead" data-on="tv" aria-labelledby="tvTitle" hidden>
-    <h2 id="tvTitle"><span class="unwatched">TV</span><span class="watching" id="tvWatching">TV</span></h2>
+    <h2 id="tvTitle">TV</h2>
     <button class="plain" id="openGuide" type="button">TV guide</button>
     <button class="plain" id="openRemote" type="button" aria-expanded="false" aria-controls="remote">Remote</button>
+    <button class="round" id="radioStop" type="button" aria-label="Stop the radio" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor"/></svg></button>
     <button class="round" id="tvPlay" type="button" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></button>
     <button class="round" id="tvPause" type="button" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 6v12M15.5 6v12"/></svg></button>
     <button class="round" id="tvPower" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v8M7.5 7a7 7 0 1 0 9 0"/></svg></button>
@@ -484,9 +482,7 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
           <p id="nowAbout"></p>
         </div>
         <div class="tiles" id="tiles"></div>
-        <div class="follow">
-          <p id="followText"></p>
-          <button class="plain" id="forget" type="button">Forget</button>
+        <div class="follow" id="followRow">
           <label class="switch">Presets follow the TV<input type="checkbox" role="switch" id="follow"></label>
         </div>
       </div>
@@ -498,7 +494,6 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
     <fieldset disabled>
       <div class="presets" id="presets"></div>
       <div class="manage">
-        <p id="summary"></p>
         <button class="strong" id="saveOver" type="button" hidden>Save changes</button>
         <button class="plain" id="undo" type="button" hidden>Undo changes</button>
         <button class="plain" id="reset" type="button" hidden>Restore original</button>
@@ -531,7 +526,7 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
           <div class="levels" role="radiogroup" aria-labelledby="speechLabel" id="speech"></div>
         </div>
         <label class="switch">Night sound<input type="checkbox" role="switch" data-switch="night" id="night"></label>
-        <p class="hint">These two only affect sound from the TV. Night sound softens loud moments and lifts quiet ones.</p>
+        <p class="hint">Night sound softens loud moments and lifts quiet ones.</p>
       </div>
     </fieldset>
   </section>
@@ -636,6 +631,9 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
   };
   const SCREEN = { middle: 540, width: 356, line: 27 }; // the picture's TV: its centre, usable width, and letters on a line
 
+  // The station being heard. One that has been stopped stays loaded in the speaker, so `data.radio` can outlast it.
+  const onAir = () => (data.radio?.playing ? data.radio : null);
+
   let drawnPresets = '';
   let drawnTv = '';
 
@@ -720,8 +718,13 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
 
     const known = tv && (tv.status === 'on' || tv.status === 'off');
     const audio = state.source === 'tv' ? state.audio ?? 'TV' : 'Music';
-    const live = known && state.source === 'tv' ? tv.live : null;
-    const signal = !known || state.source !== 'tv' ? audio : live?.channel ?? tv.current?.title ?? 'TV off';
+    const station = onAir();
+    const quiet = data.radio && !station; // a stopped station leaves only the TV to show
+    const live = known && (quiet || state.source === 'tv') ? tv.live : null;
+    const signal = station ? station.title
+      : quiet && !known ? 'Nothing playing'
+      : !known || (!quiet && state.source !== 'tv') ? audio
+      : live?.channel ?? tv.current?.title ?? 'TV off';
     const programme = live?.programme?.title ?? '';
     drawScreen(signal, programme, state);
     $('model').textContent = known && state.source === 'tv' && tv.current ? `${data.speaker.model}, playing ${audio}` : data.speaker.model;
@@ -734,8 +737,8 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
   ].filter(Boolean).join(', ');
 
   const drawPresets = () => {
-    const { presets, active, problem } = data;
-    const signature = JSON.stringify([presets, active, problem]);
+    const { presets, active } = data;
+    const signature = JSON.stringify([presets, active]);
     if (signature === drawnPresets) return;
     drawnPresets = signature;
     const focused = document.activeElement?.dataset?.preset;
@@ -755,42 +758,40 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
     }));
     if (focused) $('presets').querySelector(`[data-preset="${CSS.escape(focused)}"]`)?.focus();
     const preset = presets.find((p) => p.id === active?.id);
-    $('summary').textContent = problem ? 'The sound controls will come back when the speaker does.'
-      : !preset ? 'No preset chosen'
-      : active.edited ? `You've changed ${preset.name}` : `Using ${preset.name}. Presets never change the volume.`;
     $('saveOver').hidden = $('undo').hidden = !active?.edited;
     $('reset').hidden = !preset?.changed;
     $('rename').hidden = $('remove').hidden = !preset;
   };
 
-  // The channel and programme, while Live TV is on. The bar moves on with each look at the TV.
+  // The programme, while Live TV is on and being heard. The bar moves on with each look at the TV.
   const clock = new Intl.DateTimeFormat([], { hour: '2-digit', minute: '2-digit' });
   const drawNow = () => {
-    const live = data.tv?.live;
-    $('now').hidden = !live;
-    if (!live) return;
-    const { title, about, start, end } = live.programme ?? {};
+    const programme = onAir() ? null : data.tv?.live?.programme;
+    $('now').hidden = !programme;
+    if (!programme) return;
+    const { title, about, start, end } = programme;
     const [from, to] = [Date.parse(start), Date.parse(end)];
     const timed = to > from;
-    $('nowTitle').textContent = title ?? live.channel;
-    $('nowWhen').textContent = [title && live.channel, timed && `${clock.format(from)} to ${clock.format(to)}`].filter(Boolean).join(', ');
+    $('nowTitle').textContent = title;
+    $('nowWhen').textContent = timed ? `${clock.format(from)} to ${clock.format(to)}` : '';
     $('nowBar').hidden = !timed;
     if (timed) $('nowBar').value = Math.max(0, Math.min(1, (Date.now() - from) / (to - from)));
     $('nowAbout').textContent = about ?? '';
   };
 
-  const face = ({ title, color, art }) => {
+  const face = ({ title, color, art, kind }) => {
     const box = document.createElement('span');
     const words = document.createElement('b');
     box.className = 'face';
     words.textContent = title;
     const [drawnColor, shapes] = DRAWN[title] ?? [];
-    box.style.setProperty('--face', drawnColor ?? color ?? 'var(--blank)');
+    box.style.setProperty('--face', drawnColor ?? (kind === 'radio' ? '#ffffff' : color) ?? 'var(--blank)');
     if (shapes) box.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${shapes}</svg>`;
     else if (art) {
       const img = new Image();
       img.alt = '';
       img.loading = 'lazy';
+      if (kind === 'radio') img.className = 'logo';
       img.addEventListener('error', () => { box.style.setProperty('--face', 'var(--blank)'); img.replaceWith(words); });
       img.src = art;
       box.append(img);
@@ -801,20 +802,23 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
     return box;
   };
 
-  const tileWith = (picture, title, chosen) => {
+  const tileWith = (picture, title, chosen, usable = data.tv.status === 'on') => {
     const button = document.createElement('button');
     const name = document.createElement('span');
     button.type = 'button';
     button.className = 'tile';
-    button.disabled = data.tv.status !== 'on';
+    button.disabled = !usable;
     button.setAttribute('aria-pressed', chosen);
     name.className = 'name';
     name.textContent = title;
     button.append(picture, name);
     return button;
   };
+  // Only what is being heard is highlighted. Stations need the speaker, and everything else needs the TV.
   const tile = (item, current) => {
-    const button = tileWith(face(item), item.title, item.id === current?.id);
+    const station = onAir();
+    const button = item.kind === 'radio' ? tileWith(face(item), item.title, item.id === station?.id, !data.problem)
+      : tileWith(face(item), item.title, !station && item.id === current?.id);
     button.dataset.source = item.id;
     return button;
   };
@@ -825,7 +829,7 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
     folder.className = 'face folder';
     folder.append(...more.filter((i) => i.art).slice(0, 6).map(face));
     const inside = current && current.kind !== 'home' && !strip.some((i) => i.id === current.id);
-    const button = tileWith(folder, inside ? current.title : 'More apps', !!inside);
+    const button = tileWith(folder, inside ? current.title : 'More apps', !!inside && !onAir());
     button.dataset.source = 'more';
     button.setAttribute('aria-label', inside ? `More apps, showing ${current.title}` : 'More apps');
     button.setAttribute('aria-haspopup', 'dialog');
@@ -836,42 +840,34 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
   };
 
   const drawTv = () => {
-    const { tv, presets, problem } = data;
+    const { tv, radio, problem } = data;
     $('tv').hidden = $('tvHead').hidden = !tv;
     $('guideTab').hidden = $('remoteTab').hidden = $('openRemote').hidden = !['on', 'off'].includes(tv?.status);
     drawRemote();
     $('tvFoot').hidden = !tv || !['on', 'off'].includes(tv.status);
     if (!tv) return;
-    const signature = JSON.stringify([tv, problem, presets.map((p) => [p.id, p.name])]);
+    const signature = JSON.stringify([tv, radio, problem]);
     if (signature === drawnTv) return;
     drawnTv = signature;
     const { status, current, follow } = tv;
     const paired = status === 'on' || status === 'off';
     $('tvConnect').hidden = paired;
-    $('tvControls').hidden = $('tvPower').hidden = $('openGuide').hidden = !paired;
-    $('tvPlay').hidden = $('tvPause').hidden = current?.kind !== 'app';
+    $('followRow').hidden = $('tvPower').hidden = $('openGuide').hidden = !paired;
+    $('radioStop').hidden = !onAir();
+    $('tvPlay').hidden = $('tvPause').hidden = !!onAir() || current?.kind !== 'app';
     $('tvPair').hidden = status === 'asking';
     $('tvMessage').textContent = status === 'asking' ? 'Look at your TV and accept the request with the remote.'
       : tv.problem ?? 'Connect your LG TV to switch apps and inputs here, and to have presets follow what you watch. A request will appear on the TV.';
     $('tvPower').setAttribute('aria-label', status === 'on' ? 'Turn TV off' : 'Turn TV on');
     $('tvName').textContent = tv.name ?? '';
-    $('tvWatching').textContent = status === 'on' ? tv.live?.channel ?? current?.title ?? 'TV' : status === 'off' ? 'TV off' : 'TV';
-    if (!paired) return;
+    $('tvTitle').textContent = onAir()?.title ?? (status === 'on' ? tv.live?.channel ?? current?.title ?? 'TV' : status === 'off' ? 'TV off' : 'TV');
 
     const focused = document.activeElement?.dataset?.source;
-    $('tiles').replaceChildren(...tv.strip.map((item) => tile(item, current)), moreTile(tv));
+    $('tiles').replaceChildren(...tv.strip.map((item) => tile(item, current)), ...(paired ? [moreTile(tv)] : []));
     if ($('moreDialog').open) drawMore();
     if (focused) document.querySelector(`.tile[data-source="${CSS.escape(focused)}"]`)?.focus();
 
-    const remembered = presets.find((p) => p.id === follow.preset);
     $('follow').checked = follow.on;
-    $('forget').hidden = !remembered;
-    $('followText').textContent = status === 'off' ? 'The TV is off.'
-      : problem ? "Presets can't follow the TV until the speaker is back."
-      : !follow.on ? 'The sound stays as it is when you switch app or input.'
-      : !current || current.kind === 'home' ? 'Open something to watch, then pick a preset to have it remembered.'
-      : remembered ? `${current.title} brings back ${remembered.name}.`
-      : `Pick a preset while watching ${current.title} and it will come back each time.`;
   };
 
   // The remote needs a permission that TVs connected before it haven't given.
@@ -1135,7 +1131,7 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
   phone.addEventListener('change', arrange);
 
   const tune = (id) => {
-    if (id === data?.tv?.live?.id) return;
+    if (id === data?.tv?.live?.id) return hearTv();
     guide.tuning = { id, until: Date.now() + 12_000 };
     drawGuideNow();
     tvAct('POST', '/api/tv/channel', { id }).then((done) => { if (!done && guide.tuning?.id === id) { guide.tuning = null; drawGuideNow(); } });
@@ -1150,7 +1146,7 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
     $('showWhen').textContent = `${channel.name}, ${dayOf(start).toLowerCase()} ${clock.format(start)} to ${clock.format(end)}`;
     $('showAbout').textContent = '';
     $('showWatch').textContent = `Watch ${channel.name}`;
-    $('showWatch').hidden = channel.id === data?.tv?.live?.id;
+    $('showWatch').hidden = channel.id === data?.tv?.live?.id && !data.radio;
     const key = guide.asking = {};
     $('showDialog').showModal();
     const reply = await api('GET', `/api/tv/guide/about?channel=${encodeURIComponent(channel.id)}&start=${start}`).catch(() => null);
@@ -1361,21 +1357,33 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
     drawnTv = '';
     tvAct('POST', '/api/tv/pair');
   });
+  // For what the TV is already showing. Stopping the radio gives it the sound back.
+  const hearTv = () => { if (data.radio) act('POST', '/api/radio/stop'); };
+  // Starting takes a moment, so the tile is highlighted at once. If the station won't play, the next look puts that right.
+  const hearRadio = async ({ id, title }) => {
+    if (id === onAir()?.id) return;
+    data.radio = { id, title, playing: true };
+    draw();
+    if (!(await act('POST', '/api/radio/play', { id }))) poll();
+  };
   const openSource = (e) => {
     const id = e.target.closest('[data-source]')?.dataset.source;
     if (!id) return;
     if (id === 'more') { drawMore(); $('moreDialog').showModal(); return; }
     $('moreDialog').close();
-    if (id !== data.tv.current?.id) tvAct('POST', '/api/tv/open', { id });
+    const station = data.tv.strip.find((i) => i.id === id && i.kind === 'radio');
+    if (station) hearRadio(station);
+    else if (id !== data.tv.current?.id) tvAct('POST', '/api/tv/open', { id });
+    else hearTv();
   };
   $('tiles').addEventListener('click', openSource);
   $('moreTiles').addEventListener('click', openSource);
   $('moreDialog').addEventListener('click', (e) => { if (e.target === $('moreDialog')) $('moreDialog').close(); });
+  $('radioStop').addEventListener('click', () => act('POST', '/api/radio/stop'));
   $('tvPlay').addEventListener('click', () => tvAct('POST', '/api/tv/media', { action: 'play' }));
   $('tvPause').addEventListener('click', () => tvAct('POST', '/api/tv/media', { action: 'pause' }));
   $('tvPower').addEventListener('click', () => tvAct('POST', '/api/tv/power', { on: data.tv.status !== 'on' }));
   $('follow').addEventListener('change', () => act('PATCH', '/api/tv/follow', { on: $('follow').checked }));
-  $('forget').addEventListener('click', () => act('DELETE', '/api/tv/memory'));
   $('tvForget').addEventListener('click', async () => {
     if (await askSure('Disconnect the TV?', 'Presets will stop following it. To connect again you accept a new request on the TV.', 'Disconnect')) tvAct('DELETE', '/api/tv/pair');
   });
