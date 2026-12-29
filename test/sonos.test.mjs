@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { afterEach, beforeEach, test } from 'node:test';
 import { createSocket } from 'node:dgram';
 import { Speaker, createLink, describeAudio, discover, findRoom, parseLocation } from '../lib/sonos.mjs';
-import { startFakeSpeaker } from './fake-speaker.mjs';
+import { RADIO_2, favourite, startFakeSpeaker } from './fake-speaker.mjs';
 
 let fake;
 let speaker;
@@ -13,7 +13,7 @@ test('reads every control from the speaker', async () => {
   assert.deepEqual(await speaker.read(), {
     volume: 20, mute: false, bass: 2, treble: 0, loudness: true,
     subOn: true, sub: 6, height: 5, speech: 0, night: false,
-    source: 'tv', audio: 'Dolby PCM 2.0',
+    source: 'tv', audio: 'Dolby PCM 2.0', station: null,
   });
 });
 
@@ -70,6 +70,62 @@ test('recognises when something other than the TV is playing', async () => {
   const state = await speaker.read();
   assert.equal(state.source, 'music');
   assert.equal(state.audio, null);
+});
+
+test('plays a station, and says what is playing', async () => {
+  await speaker.play(RADIO_2);
+  const { source, station, volume } = await speaker.read();
+  assert.deepEqual([source, station.title, station.playing, volume], ['music', 'Radio 2', true, 20]);
+  assert.match(station.uri, /^x-sonosapi-hls:stations%7eplayable%7e%7ebbc_radio_two.*\?sid=325&flags=8488&sn=6$/);
+  assert.deepEqual(fake.actions, ['SetAVTransportURI', 'Play']);
+});
+
+test('a station that is still starting counts as playing', async () => {
+  await speaker.play(RADIO_2);
+  fake.transport = 'TRANSITIONING';
+  assert.equal((await speaker.read()).station.playing, true);
+});
+
+test('a stopped station is still loaded, but not playing', async () => {
+  await speaker.play(RADIO_2);
+  await speaker.stop();
+  const { source, station } = await speaker.read();
+  assert.deepEqual([source, station.title, station.playing], ['music', 'Radio 2', false]);
+});
+
+test('returns to the TV', async () => {
+  await speaker.play(RADIO_2);
+  await speaker.playTv();
+  const { source, station } = await speaker.read();
+  assert.deepEqual([source, station, fake.uri], ['tv', null, 'x-sonos-htastream:RINCON_FAKE:spdif']);
+});
+
+test('a station that will not start gives the sound back to the TV', async () => {
+  fake.failPlay = true;
+  await assert.rejects(speaker.play(RADIO_2), { name: 'SpeakerError' });
+  assert.equal((await speaker.read()).source, 'tv');
+});
+
+test('leaves a group before playing', async () => {
+  fake.uri = 'x-rincon:RINCON_KITCHEN';
+  await speaker.play(RADIO_2);
+  assert.equal(fake.actions[0], 'BecomeCoordinatorOfStandaloneGroup');
+  assert.equal((await speaker.read()).station.title, 'Radio 2');
+});
+
+test('names with & and quotes survive the trip', async () => {
+  await speaker.play(favourite('Rock & "Roll" <Live>', { name: 'rock' }));
+  assert.equal((await speaker.read()).station.title, 'Rock & "Roll" <Live>');
+});
+
+test('music that is not a station has no station', async () => {
+  fake.uri = 'x-rincon-queue:RINCON_FAKE#0';
+  assert.equal((await speaker.read()).station, null);
+});
+
+test('lists the favourites', async () => {
+  const list = await speaker.favourites();
+  assert.match(list, /^<DIDL-Lite .*<dc:title>Radio 2<\/dc:title>.*<\/DIDL-Lite>$/s);
 });
 
 test('pulls the address out of a discovery reply', () => {
