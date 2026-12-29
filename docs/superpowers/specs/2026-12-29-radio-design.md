@@ -53,6 +53,7 @@ Tried on 2026-12-29, with Matt's go-ahead:
 - Radio 2 plays within about 1.5 seconds, at the same volume, with the TV on or off. With the TV off, it stays off.
 - Setting the address back to the TV's own brings its sound back without `Play`. The sound itself takes about five seconds.
 - After Stop, the station stays loaded.
+- The speaker accepts a station it can't play, then stops within about 0.2 seconds without saying why. A good one goes from starting to playing in about half a second. So the dashboard waits to see which, and if the station stopped it says so and gives the sound back to the TV.
 - Turning the TV on takes over from the radio, playing or stopped, by the time the TV can be controlled again (about 25 seconds).
 - While a station plays, the speaker does report the programme on air. It isn't used here, but could be.
 

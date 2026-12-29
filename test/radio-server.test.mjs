@@ -35,9 +35,7 @@ beforeEach(async () => {
   base = `http://127.0.0.1:${app.address().port}`;
 });
 afterEach(async () => {
-  app.closeAllConnections();
-  await new Promise((done) => app.close(done));
-  await app.stopped;
+  await app.stop(); // finishes what is under way, such as giving the TV its sound back
   await fake.stop();
   await speaker.stop();
   await rm(dir, { recursive: true });
@@ -215,6 +213,17 @@ test('the TV gets its sound back with no page open to notice', async () => {
   await pair();
   await show(HOME);
   await pick('movies');
+  await onAir();
+  speaker.uri = TV_SOUND;
+  await soundIs({ SubGain: 7, HeightChannelLevel: 7 });
+});
+
+// The real TV can be heard some 15 seconds before the dashboard can reach it.
+test('the TV gets its sound back as soon as it is heard, before it can be reached', async () => {
+  await pair();
+  await show(HOME);
+  await pick('movies');
+  await tvOff();
   await onAir();
   speaker.uri = TV_SOUND;
   await soundIs({ SubGain: 7, HeightChannelLevel: 7 });
