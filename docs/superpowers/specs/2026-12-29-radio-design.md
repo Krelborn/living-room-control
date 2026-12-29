@@ -55,6 +55,7 @@ Tried on 2026-12-29, with Matt's go-ahead:
 - After Stop, the station stays loaded.
 - The speaker accepts a station it can't play, then stops within about 0.2 seconds without saying why. A good one goes from starting to playing in about half a second. So the dashboard waits to see which, and if the station stopped it says so and gives the sound back to the TV.
 - Turning the TV on takes over from the radio, playing or stopped, by the time the TV can be controlled again (about 25 seconds).
+- The finished dashboard was tried there too, with the TV on and off. The radio carries on when the TV is turned off. When the TV comes on, it takes over after about 10 seconds and has its own sound back within a second of that, with no page open.
 - While a station plays, the speaker does report the programme on air. It isn't used here, but could be.
 
 ## Calls made while designing
