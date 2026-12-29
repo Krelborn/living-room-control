@@ -12,9 +12,18 @@ It's one system with one volume, so radio isn't a separate part of the page.
 
 - **Station tiles:** in with the TV apps, one for each live station saved in Sonos Favourites, with its logo. Stations are added in the Sonos app. They come straight after Live TV, which is the top row on a phone, and `data/tiles.json` can put them elsewhere by name.
 - **Tap to play:** the station plays in the living room. The TV is left alone: if it's off it stays off, and if it's on the picture stays and the radio replaces its sound. With the TV off its apps are dimmed, as now, but stations aren't.
-- **What's playing:** one tile is highlighted, for what you're hearing. While that's a station, its name is also in the picture of the room and the header, and a Stop button takes the place of Play and Pause.
+- **What's playing:** one tile is highlighted, for what you're hearing. While that's a station, its name is also in the picture of the room and the heading, and a Stop button takes the place of Play and Pause.
 - **Back to the TV:** turning the TV on, or picking any TV app or channel, brings its sound back. That includes the one already on screen. Stop does it too if the TV is on; if it's off, Stop leaves silence.
 - **Preset:** radio remembers a preset, as each app does. Until one is picked, the sound stays as it is. The volume never changes by itself.
+
+### Less text on the page
+
+Asked for after seeing the mockup:
+
+- The line under the tiles ("Live TV brings back TV shows.") goes, and so does its Forget button, which means nothing without it. Picking another preset replaces the remembered one, and the switch turns remembering off.
+- The line under the presets ("Using TV shows. Presets never change the volume.") goes.
+- The note under Night sound is only "Night sound softens loud moments and lifts quiet ones."
+- The heading above the volume names what's on, such as "BBC One", "Radio 2" or "TV off", on a computer as it already does on a phone. The programme below then gives only its times, not the channel again.
 
 ## Not included
 
@@ -52,7 +61,6 @@ Read on 2026-12-29, without playing anything:
 - Logos come from the station's own website, fetched by the dashboard over HTTPS so the page still only talks to the dashboard. The guide is no longer the only thing that uses the internet, so the README changes.
 - Favourites are looked up at most once a minute. If that fails, the last ones stay and everything else carries on.
 - With no stations saved, nothing is added to the page. The instructions say how to add one.
-- The line under the tiles about remembered presets, and its Forget button, are about radio while it plays.
 - Live TV's programme details are hidden while radio plays, as they aren't what you're hearing.
 - Stations also show before a TV is connected, and are dimmed while the speaker is missing.
-- On a computer the heading becomes "TV and radio". The phone's tab stays "TV".
+- The phone's tab stays "TV".
