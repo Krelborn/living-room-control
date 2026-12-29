@@ -106,6 +106,20 @@ test('a station that will not start gives the sound back to the TV', async () =>
   assert.equal((await speaker.read()).source, 'tv');
 });
 
+// The real speaker accepts any station, and only gives up on one it can't play a moment later.
+test('a station that gives up as it starts is a refusal, and the TV gets its sound back', async () => {
+  fake.starting = ['TRANSITIONING', 'STOPPED'];
+  await assert.rejects(speaker.play(RADIO_2), { name: 'SpeakerError', message: /won't play/ });
+  assert.equal((await speaker.read()).source, 'tv');
+});
+
+test('a station that is slow to start is waited for', async () => {
+  fake.starting = ['STOPPED', 'TRANSITIONING', 'TRANSITIONING', 'PLAYING'];
+  await speaker.play(RADIO_2);
+  assert.equal(fake.transport, 'PLAYING');
+  assert.equal((await speaker.read()).station.playing, true);
+});
+
 test('leaves a group before playing', async () => {
   fake.uri = 'x-rincon:RINCON_KITCHEN';
   await speaker.play(RADIO_2);

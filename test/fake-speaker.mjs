@@ -43,8 +43,10 @@ export async function startFakeSpeaker({ roomName = 'Living Room', modelName = '
     writes: [],
     failWrites: false,
     failPlay: false,
+    starting: [], // what it reports, look by look, after being told to play
     failBrowse: false,
   };
+  let next = [];
   let loaded = {}; // the last address it was given, and what came with it
 
   const transport = {
@@ -60,6 +62,7 @@ export async function startFakeSpeaker({ roomName = 'Living Room', modelName = '
     Play: () => {
       if (speaker.failPlay) return null;
       speaker.transport = 'PLAYING';
+      next = [...speaker.starting];
       return {};
     },
     Stop: () => { speaker.transport = 'STOPPED'; return {}; },
@@ -73,7 +76,10 @@ export async function startFakeSpeaker({ roomName = 'Living Room', modelName = '
       return transport[action](arg);
     }
     if (action === 'GetMediaInfo') return { CurrentURI: speaker.uri, CurrentURIMetaData: loaded.uri === speaker.uri ? loaded.metadata : '' };
-    if (action === 'GetTransportInfo') return { CurrentTransportState: speaker.transport };
+    if (action === 'GetTransportInfo') {
+      if (next.length) speaker.transport = next.shift();
+      return { CurrentTransportState: speaker.transport };
+    }
     if (action === 'Browse') return speaker.failBrowse || arg.ObjectID !== 'FV:2' ? null : { Result: listing(speaker.favourites) };
     if (action === 'GetZoneInfo') return { HTAudioIn: speaker.audioIn };
     if (action === 'GetEQ') return arg.EQType in EQ ? { CurrentValue: values[arg.EQType] } : null;

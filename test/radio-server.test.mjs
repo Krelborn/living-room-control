@@ -305,6 +305,16 @@ test('a station the speaker refuses changes nothing', async () => {
   assert.deepEqual([radio, active, sound.source], [null, { id: 'movies', edited: false }, 'tv']);
 });
 
+test('a station that gives up as it starts changes nothing either, and says so', async () => {
+  await pick('movies');
+  speaker.starting = ['TRANSITIONING', 'STOPPED'];
+  const { status, json } = await play();
+  assert.equal(status, 502);
+  assert.match(json.error, /won't play/);
+  const { radio, active, state: sound } = await state();
+  assert.deepEqual([radio, active, sound.source], [null, { id: 'movies', edited: false }, 'tv']);
+});
+
 test('unreadable favourites leave everything else working', async () => {
   speaker.failBrowse = true;
   const json = await state();

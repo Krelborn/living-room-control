@@ -1359,14 +1359,21 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
   });
   // For what the TV is already showing. Stopping the radio gives it the sound back.
   const hearTv = () => { if (data.radio) act('POST', '/api/radio/stop'); };
+  // Starting takes a moment, so the tile is highlighted at once. If the station won't play, the next look puts that right.
+  const hearRadio = async ({ id, title }) => {
+    if (id === onAir()?.id) return;
+    data.radio = { id, title, playing: true };
+    draw();
+    if (!(await act('POST', '/api/radio/play', { id }))) poll();
+  };
   const openSource = (e) => {
     const id = e.target.closest('[data-source]')?.dataset.source;
     if (!id) return;
     if (id === 'more') { drawMore(); $('moreDialog').showModal(); return; }
     $('moreDialog').close();
-    if (data.tv.strip.some((i) => i.id === id && i.kind === 'radio')) {
-      if (id !== onAir()?.id) act('POST', '/api/radio/play', { id });
-    } else if (id !== data.tv.current?.id) tvAct('POST', '/api/tv/open', { id });
+    const station = data.tv.strip.find((i) => i.id === id && i.kind === 'radio');
+    if (station) hearRadio(station);
+    else if (id !== data.tv.current?.id) tvAct('POST', '/api/tv/open', { id });
     else hearTv();
   };
   $('tiles').addEventListener('click', openSource);
