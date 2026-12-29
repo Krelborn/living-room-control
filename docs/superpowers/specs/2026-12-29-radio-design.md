@@ -62,6 +62,9 @@ Tried on 2026-12-29, with Matt's go-ahead:
 - If the preset radio would use has been deleted, it goes back to Music. If Music has been deleted too, the sound stays as it is.
 - "Presets follow the TV" covers radio too: with it off, radio leaves the sound alone.
 - When the TV's sound comes back, so does the preset remembered for what is on.
+- Where nothing is remembered, such as the home screen, the TV gets back the sound it had before the radio, unsaved changes included. Found in review: radio choosing Music by itself would otherwise leave the TV on it. The sound is kept in `sources.json`, and the speaker is looked at every five seconds while it is waiting, so this works with no page open.
+- A sound chosen by hand once the radio has stopped is kept instead.
+- Tapping a station that is already playing does nothing, and a station tapped while a channel is still opening is not cut off by it.
 - Only radio gives way when a TV app is picked. Other music started from the Sonos app is left playing, as now.
 - If the living room is grouped under another room, it leaves the group to play the station. If other rooms are grouped under it, they play it too.
 - Station logos sit on a white tile with a margin, as they are square or round and often see-through.
