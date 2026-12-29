@@ -14,7 +14,7 @@ It's one system with one volume, so radio isn't a separate part of the page.
 - **Tap to play:** the station plays in the living room. The TV is left alone: if it's off it stays off, and if it's on the picture stays and the radio replaces its sound. With the TV off its apps are dimmed, as now, but stations aren't.
 - **What's playing:** one tile is highlighted, for what you're hearing. While that's a station, its name is also in the picture of the room and the heading, and a Stop button takes the place of Play and Pause.
 - **Back to the TV:** turning the TV on, or picking any TV app or channel, brings its sound back. That includes the one already on screen. Stop does it too if the TV is on; if it's off, Stop leaves silence.
-- **Preset:** radio remembers a preset, as each app does. Until one is picked, the sound stays as it is. The volume never changes by itself.
+- **Preset:** radio uses the Music preset, until another is picked while it plays. That one is then remembered, as for each app. The volume never changes by itself.
 
 ### Less text on the page
 
@@ -53,6 +53,7 @@ Read on 2026-12-29, without playing anything:
 ## Calls made while designing
 
 - All radio shares one preset, rather than one per station.
+- If the preset radio would use has been deleted, it goes back to Music. If Music has been deleted too, the sound stays as it is.
 - "Presets follow the TV" covers radio too: with it off, radio leaves the sound alone.
 - When the TV's sound comes back, so does the preset remembered for what is on.
 - Only radio gives way when a TV app is picked. Other music started from the Sonos app is left playing, as now.
