@@ -1,6 +1,6 @@
 # Radio: design
 
-**Status:** approved 2026-12-29
+**Status:** approved 2026-12-29, then changed the same day to put stations in with the TV apps
 
 ## Why
 
@@ -8,10 +8,12 @@ BBC Radio 2 is usually played in the living room through BBC Sounds on the TV, s
 
 ## What it does
 
-- **Radio row:** above the TV apps, visible on a phone without scrolling. One tile per live station saved in Sonos Favourites, with its logo. Stations are added in the Sonos app.
-- **Tap to play:** the station plays in the living room. The TV is left alone: if it's off it stays off, and if it's on the picture stays and the radio replaces its sound.
-- **What's playing:** the picture of the room shows the station's name instead of "Music", its tile is highlighted, and there is a Stop button.
-- **Back to the TV:** turning the TV on, or picking a TV app or channel on the dashboard, brings its sound back. If the TV was on all along, a **TV sound** button does it.
+It's one system with one volume, so radio isn't a separate part of the page.
+
+- **Station tiles:** in with the TV apps, one for each live station saved in Sonos Favourites, with its logo. Stations are added in the Sonos app. They come straight after Live TV, which is the top row on a phone, and `data/tiles.json` can put them elsewhere by name.
+- **Tap to play:** the station plays in the living room. The TV is left alone: if it's off it stays off, and if it's on the picture stays and the radio replaces its sound. With the TV off its apps are dimmed, as now, but stations aren't.
+- **What's playing:** one tile is highlighted, for what you're hearing. While that's a station, its name is also in the picture of the room and the header, and a Stop button takes the place of Play and Pause.
+- **Back to the TV:** turning the TV on, or picking any TV app or channel, brings its sound back. That includes the one already on screen. Stop does it too if the TV is on; if it's off, Stop leaves silence.
 - **Preset:** radio remembers a preset, as each app does. Until one is picked, the sound stays as it is. The volume never changes by itself.
 
 ## Not included
@@ -26,6 +28,8 @@ BBC Radio 2 is usually played in the living room through BBC Sounds on the TV, s
 2. **A list of BBC stations built into the dashboard.** Nothing to save first, but it breaks whenever the BBC or Sonos changes an address.
 3. **Browsing BBC Sounds.** Everything the app has, but it needs the account's sign-in and is a far bigger job.
 
+For the page, a separate Radio row above the apps was approved first. Matt chose one set of tiles instead, which also removes the need for a "TV sound" button.
+
 ## What the real speakers say
 
 Read on 2026-12-29, without playing anything:
@@ -35,7 +39,7 @@ Read on 2026-12-29, without playing anything:
 - Once playing, the address is different: `x-sonosapi-stream:stations~playable…?flags=100` becomes `x-sonosapi-hls:stations%7eplayable…?flags=8488`. Stations have to be matched on the decoded middle part and the `sid`.
 - TV Autoplay is on for the living room, which should bring the TV's sound back when the TV is turned on.
 
-**Still to check, before building:** that a favourite plays when sent this way, that Stop and returning to the TV work, and that turning the TV on takes over from the radio. This makes a noise in the living room, so ask first.
+**Still to check, before building:** that a favourite plays when sent this way, that Stop and returning to the TV work, and that turning the TV on takes over from the radio, whether it's playing or stopped. This makes a noise in the living room, so ask first.
 
 ## Calls made while designing
 
@@ -44,6 +48,11 @@ Read on 2026-12-29, without playing anything:
 - When the TV's sound comes back, so does the preset remembered for what is on.
 - Only radio gives way when a TV app is picked. Other music started from the Sonos app is left playing, as now.
 - If the living room is grouped under another room, it leaves the group to play the station. If other rooms are grouped under it, they play it too.
+- Station logos sit on a white tile with a margin, as they are square or round and often see-through.
 - Logos come from the station's own website, fetched by the dashboard over HTTPS so the page still only talks to the dashboard. The guide is no longer the only thing that uses the internet, so the README changes.
 - Favourites are looked up at most once a minute. If that fails, the last ones stay and everything else carries on.
-- With no stations saved, the row says how to add one.
+- With no stations saved, nothing is added to the page. The instructions say how to add one.
+- The line under the tiles about remembered presets, and its Forget button, are about radio while it plays.
+- Live TV's programme details are hidden while radio plays, as they aren't what you're hearing.
+- Stations also show before a TV is connected, and are dimmed while the speaker is missing.
+- On a computer the heading becomes "TV and radio". The phone's tab stays "TV".
