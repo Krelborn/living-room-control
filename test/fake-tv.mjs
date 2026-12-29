@@ -39,6 +39,12 @@ export const CHANNELS = [
   channel(300, 'Hidden', 99, { Invisible: true }),
 ];
 
+// The TV writes times in its own way: 8pm on 27 December is "2026,12,27,20,00,00".
+export const stamp = (at) => {
+  const d = new Date(at);
+  return [d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, '0')).join(',');
+};
+
 export async function startFakeTv({ port = 0, answer = 'accept', deny = [], apps = APPS, inputs = INPUTS, art = () => PNG } = {}) {
   const http = createServer((req, res) => {
     tv.artRequests.push(req.url);
@@ -61,17 +67,14 @@ export async function startFakeTv({ port = 0, answer = 'accept', deny = [], apps
 
   // Channel details are only available while Live TV is on screen, and not for its first moments there.
   let tunedAt = 0;
-  const stamp = (seconds) => {
-    const d = new Date(Date.now() + seconds * 1000);
-    return [d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, '0')).join(',');
-  };
+  const fromNow = (seconds) => stamp(Date.now() + seconds * 1000);
   const onLiveTv = (details) => (tv.app === 'com.webos.app.livetv' && Date.now() >= tunedAt ? { channelId: `1_${tv.channel.number}`, channelName: tv.channel.name, channelNumber: tv.channel.number, ...details } : null);
   const read = {
     'tv/getCurrentChannel': () => onLiveTv({}),
     'tv/getChannelCurrentProgramInfo': () => {
       const { programme } = tv.channel;
       if (!programme) return null;
-      return onLiveTv({ programName: programme.name, description: programme.about, localStartTime: programme.start ?? stamp(programme.from), localEndTime: programme.end ?? stamp(programme.to) });
+      return onLiveTv({ programName: programme.name, description: programme.about, localStartTime: programme.start ?? fromNow(programme.from), localEndTime: programme.end ?? fromNow(programme.to) });
     },
     'tv/getChannelList': () => ({ channelList: CHANNELS }),
     'com.webos.applicationManager/getForegroundAppInfo': () => ({ appId: tv.app }),

@@ -32,8 +32,10 @@ Live stations saved in your Sonos favourites sit beside **Live TV**. Tap one and
 Press **Connect TV** and accept the request on the TV with the remote. This works with LG webOS TVs.
 
 - The main tiles and their order are set in `data/tiles.json` (see [Choosing the main tiles](#choosing-the-main-tiles)). Everything else is under **More apps**. Logos and colours come from the TV itself.
-- While Live TV is on, the page shows the channel and programme. Both come from the TV itself, so nothing is looked up online.
+- While Live TV is on, the page shows the channel and programme. Both come from the TV itself.
 - The preset you pick while watching an app or input is remembered for it, and comes back about two seconds after you return to it. To change it, pick another.
+- Live TV has two remembered presets instead of one. Films, and dramas of 45 minutes or more, start with **Movies**. Everything else, soaps and sitcoms included, starts with **TV shows**. Pick another while one is on and it's remembered for that kind.
+- On Live TV the sound changes when the next programme starts, or a few seconds after you change channel. It stays as it is for anything under 15 minutes, such as a bulletin in the middle of a film, and when the genre isn't known. Genres come from the same Freeview listings as the guide, so satellite channels don't have them.
 - The sound is left alone on the home screen, on anything with no remembered preset, and while the speaker is playing something other than the TV. When the TV's sound comes back, so does its preset, within a few seconds.
 - Moving a sound control or picking a preset just after switching stops the restore. Unsaved changes are not remembered.
 - Presets only follow the TV while the dashboard is running. A computer that is asleep can't switch them.
@@ -55,9 +57,9 @@ Press **Connect TV** and accept the request on the TV with the remote. This work
 **TV guide** shows what's on Freeview now, tonight and tomorrow. Tap a channel to switch to it, or a programme for its details. The channel the TV is on is highlighted.
 
 - The channels come from the TV. Only its Freeview channels that have listings are shown, not satellite or radio.
-- The listings come from Freeview's website, because the TV's own are too patchy. They are fetched only while the guide is open, at most every three hours, and the last ones are kept in `data/guide.json`. Freeview is told only the region and which programme's details to show.
+- The listings come from Freeview's website, because the TV's own are too patchy. They are fetched only while the guide is open or Live TV is on, at most every three hours, and the last ones are kept in `data/guide.json`. Freeview is told only the region and which programme's details to show.
 - The region is worked out from the TV's BBC One and ITV1. Northern Ireland and some English regions aren't recognised yet; there, the guide shows only the channels.
-- Freeview doesn't document these listings, so they could stop working. The guide then shows the last ones it saved, and changing channel still works.
+- Freeview doesn't document these listings, so they could stop working. The guide then shows the last ones it saved, changing channel still works, and presets stop following what's on Live TV.
 - A TV connected before the guide was added may need connecting again, so it can share its channels.
 
 ### Choosing the main tiles

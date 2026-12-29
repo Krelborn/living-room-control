@@ -3,7 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, mock, test } from 'node:test';
-import { createGuide, readLength, regionOf } from '../lib/guide.mjs';
+import { createGuide, kindOf, readLength, regionOf } from '../lib/guide.mjs';
 
 const HOUR = 3_600_000;
 const NOON = Date.UTC(2026, 11, 28, 12);
@@ -22,10 +22,11 @@ let asked;
 let days; // by midnight: what BBC One shows
 let down;
 let quiet;
+let slow; // set to a promise to hold Freeview's answers up
 beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), 'guide-'));
   file = join(dir, 'guide.json');
-  [now, list, asked, down] = [NOON, LIST, [], false];
+  [now, list, asked, down, slow] = [NOON, LIST, [], false, null];
   days = {
     [NOON - 12 * HOUR]: [event(NOON - 6 * HOUR, 60, 'Breakfast'), event(NOON - HOUR / 2, 60, 'Lunch', { secondary_title: 'Soup' }), event(NOON + HOUR / 2, 90, 'Film')],
     [NOON + 12 * HOUR]: [event(NOON + 12 * HOUR, 60, 'Late News')],
@@ -37,6 +38,7 @@ afterEach(async () => { quiet.mock.restore(); await rm(dir, { recursive: true })
 const fetchJson = async (address) => {
   const url = new URL(address);
   asked.push(url);
+  await slow;
   if (down) throw new Error('down');
   if (url.pathname.endsWith('/program')) return { data: { programs: [{ synopsis: { medium: 'About it [S,AD]' } }] } };
   const events = days[Number(url.searchParams.get('start')) * 1000];
@@ -143,4 +145,93 @@ test('a description that cannot be fetched is left blank', async () => {
   await guide.view();
   down = true;
   assert.deepEqual(await guide.about('a', NOON + HOUR / 2), { about: '' });
+});
+
+const genre = (n) => ({ genre: `urn:fvc:metadata:cs:ContentSubjectCS:2014-07:${n}` });
+for (const [what, title, number, minutes, kind] of [
+  ['a film', 'Skyfall', '1', 100, 'films'],
+  ['part of a film', 'Skyfall', '1', 15, 'films'],
+  ['a film only its title gives away', 'FILM: Blacklight', '3', 120, 'films'],
+  ['a long drama', 'Vera', '8', 45, 'films'],
+  ['a soap', 'Emmerdale', '8', 44, 'other'],
+  ['the news', 'BBC News at Six', '2', 30, 'other'],
+  ['a bulletin', 'FYI Daily', '2', 14, 'short'],
+  ['a short film', 'The Snowman', '1', 14, 'short'],
+  ['shopping', 'Shop on TV', '', 60, 'unknown'],
+]) {
+  test(`${what} is sorted as ${kind}`, () => assert.equal(kindOf({ title, genre: number, start: NOON, end: NOON + minutes * 60_000 }), kind));
+}
+
+const onTv = (title, at) => ({ id: 'a', programme: { title, start: at && new Date(at).toISOString() } });
+const showing = (...events) => { days[NOON - 12 * HOUR] = events; };
+
+test('knows what kind of programme the TV is showing', async () => {
+  showing(event(NOON - HOUR, 60, 'News', genre(2)), event(NOON, 120, 'Skyfall', genre(1)), event(NOON + 2 * HOUR, 60, 'Quiz', genre('3.1')), event(NOON + 3 * HOUR, 60, 'Shop on TV', genre(0)));
+  const guide = open();
+  assert.equal(await guide.kind(onTv('Skyfall', NOON)), 'films');
+  assert.equal(await guide.kind(onTv('News', NOON - HOUR)), 'other');
+  assert.equal(await guide.kind(onTv('Quiz', NOON + 2 * HOUR)), 'other');
+  assert.equal(await guide.kind(onTv('Shop on TV', NOON + 3 * HOUR)), 'unknown');
+});
+
+test('goes by title when a programme runs late, and by start when the titles differ', async () => {
+  showing(event(NOON - HOUR, 60, 'News', genre(2)), event(NOON, 120, 'Skyfall', genre(1)), event(NOON + 2 * HOUR, 60, 'Quiz', genre(3)));
+  const guide = open();
+  assert.equal(await guide.kind(onTv('Skyfall', NOON + 20 * 60_000)), 'films');
+  assert.equal(await guide.kind(onTv('Skyfall (2012)', NOON)), 'films');
+  assert.equal(await guide.kind(onTv('Something else', NOON + 20 * 60_000)), null);
+});
+
+test('knows a title that the TV or Freeview has cut short, even when it runs late', async () => {
+  const late = 20 * 60_000;
+  showing(event(NOON, 145, 'Harry Potter and the Order of the Phoenix', genre(1)), event(NOON + 3 * HOUR, 60, 'The Great St Trinians...', genre(1)), event(NOON + 4 * HOUR, 60, 'Harry Hill', genre(3)));
+  const guide = open();
+  assert.equal(await guide.kind(onTv('Harry Potter and the Order of...', NOON + late)), 'films');
+  assert.equal(await guide.kind(onTv('The Great St Trinians Train Robbery', NOON + 3 * HOUR + late)), 'films');
+  assert.equal(await guide.kind(onTv('Harry Potter and the Goblet of...', NOON + late)), null);
+  assert.equal(await guide.kind(onTv('...', NOON + late)), null);
+});
+
+test('tells two showings of the same title apart by when they start', async () => {
+  showing(event(NOON - HOUR, 5, 'Wonder Woman', genre(1)), event(NOON, 100, 'Wonder Woman', genre(1)));
+  const guide = open();
+  assert.equal(await guide.kind(onTv('Wonder Woman', NOON - HOUR)), 'short');
+  assert.equal(await guide.kind(onTv('Wonder Woman', NOON + 60_000)), 'films');
+});
+
+test('goes by the clock when the TV does not name the programme', async () => {
+  showing(event(NOON - HOUR, 60, 'News', genre(2)), event(NOON, 120, 'Skyfall', genre(1)));
+  const guide = open();
+  assert.equal(await guide.kind({ id: 'a', programme: null }), 'films');
+  now = NOON - 60_000;
+  assert.equal(await guide.kind({ id: 'a', programme: null }), 'other');
+  assert.equal(await guide.kind({ id: 'nope', programme: null }), null);
+});
+
+test('saved listings answer at once, however long Freeview takes over new ones', async () => {
+  showing(event(NOON, 600, 'Marathon', genre(1)));
+  await open().view();
+  now += 4 * HOUR;
+  let letGo;
+  slow = new Promise((done) => { letGo = done; });
+  const guide = open();
+  const before = asked.length;
+  assert.equal(await guide.kind(onTv('Marathon', NOON)), 'films');
+  letGo();
+  await guide.view();
+  assert.ok(asked.length > before, 'and new ones are still fetched');
+});
+
+test('cannot tell what kind it is when there are no listings', async () => {
+  down = true;
+  assert.equal(await open().kind(onTv('Skyfall', NOON)), null);
+});
+
+test('listings saved before genres were kept are fetched again', async () => {
+  const programme = { title: 'Skyfall', episode: '', start: NOON, end: NOON + 2 * HOUR, id: 'x', length: 'PT2H' };
+  await writeFile(file, JSON.stringify({ channels: LIST, region: '64337', at: NOON, listings: { 4165: [programme] } }));
+  showing(event(NOON, 120, 'Skyfall', genre(1)));
+  const guide = open();
+  await guide.view();
+  assert.equal(await guide.kind(onTv('Skyfall', NOON)), 'films');
 });

@@ -21,7 +21,7 @@ It's built for exactly one living room, and I'm sharing it as it is. If you have
 
 ## What it does
 
-- **Sound that follows the TV.** Pick **Movies** while you're in Netflix and it comes back the next time you open Netflix. Every app and input can have its own preset.
+- **Sound that follows the TV.** Pick **Movies** while you're in Netflix and it comes back the next time you open Netflix. Every app and input can have its own preset. On live TV, films and long dramas get **Movies** and the rest gets **TV shows**.
 - **Presets for how you listen.** Movies, TV shows, Music, Sport, Gaming and Late night, plus your own. They never touch the volume, so nothing gets suddenly loud.
 - **All the Sonos sound controls.** Bass, treble, sub, height, speech enhancement and night sound.
 - **Apps and inputs in one tap.** Netflix, the PlayStation or live TV, with logos from the TV itself.
@@ -67,7 +67,7 @@ Open http://localhost:8421 and press **Connect TV**. The speaker and TV are simu
 | --- | --- |
 | **Speaker** | A Sonos Arc Ultra with a Sub. Other Sonos soundbars are untested. |
 | **TV** | An LG TV with webOS. Mine is a G1. |
-| **TV guide** | Freeview, so UK only. Everything else works without it. |
+| **TV guide** | Freeview, so UK only. Presets for films on live TV need it too. Everything else works without it. |
 
 1. Run this on a computer on the same network. If your Sonos room isn't called "Living Room", put its name in:
 

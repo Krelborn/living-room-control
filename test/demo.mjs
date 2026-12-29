@@ -12,6 +12,9 @@ import { APPS, MORE_APPS, startFakeTv, until } from './fake-tv.mjs';
 const port = Number(process.env.PORT ?? 8421);
 const speaker = await startFakeSpeaker();
 const tv = await startFakeTv({ answer: 'wait', apps: [...APPS, ...MORE_APPS] });
+const freeview = fakeFreeview();
+tv.programmeOn = freeview.on;
+tv.channel.programme = freeview.on('1_101');
 const dir = await mkdtemp(join(tmpdir(), 'living-room-demo-'));
 const app = createApp({
   link: createLink(async () => ({ host: speaker.host, room: 'Living Room', model: 'Arc Ultra (simulated)' })),
@@ -30,7 +33,7 @@ const app = createApp({
     },
   },
   follow: { file: join(dir, 'sources.json') },
-  guide: { file: join(dir, 'guide.json'), fetchJson: fakeFreeview().fetchJson },
+  guide: { file: join(dir, 'guide.json'), fetchJson: freeview.fetchJson },
   radio: { fetchArt: async () => { throw new NoArt('The demo has no artwork'); } },
 });
 stopOnSignal(app);

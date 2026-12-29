@@ -3,7 +3,7 @@ import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, test } from 'node:test';
-import { createFollower } from '../lib/follow.mjs';
+import { LIVE, createFollower } from '../lib/follow.mjs';
 import { until } from './fake-tv.mjs';
 
 const pause = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -265,6 +265,114 @@ test('the TV sound coming back means nothing while the TV is off or on its home 
   follower.soundBack();
   await settle();
   assert.deepEqual(restored, []);
+});
+
+const find = async (id) => { follower.found(id); await settle(); };
+
+test('films on Live TV start with Movies, and everything else with TV shows', async () => {
+  follower.wait();
+  await find(LIVE.films);
+  assert.equal(follower.snapshot().preset, 'movies');
+  await find(LIVE.other);
+  assert.deepEqual(restored, ['movies', 'tv']);
+});
+
+test('a preset picked for one kind of programme leaves the other alone, and lasts', async () => {
+  follower.wait();
+  await find(LIVE.films);
+  follower.remember('night', true);
+  await find(LIVE.other);
+  await follower.stop();
+  follower = make();
+  await follower.start();
+  follower.wait();
+  await find(LIVE.films);
+  assert.deepEqual(restored, ['movies', 'tv', 'night']);
+});
+
+test('hearing again what is already known restores nothing', async () => {
+  follower.wait();
+  await find(LIVE.films);
+  follower.found(LIVE.films);
+  await find(LIVE.films);
+  assert.deepEqual(restored, ['movies']);
+});
+
+test('the same kind of programme on another channel keeps unsaved tweaks', async () => {
+  follower.wait();
+  await find(LIVE.films);
+  follower.wait();
+  await find(LIVE.films);
+  assert.deepEqual(restored, ['movies', 'movies again']);
+});
+
+test('restores nothing while waiting, or when there is no telling what is on', async () => {
+  await watch('netflix');
+  follower.remember('gaming', true);
+  follower.wait();
+  assert.equal(follower.waiting(), true);
+  await settle();
+  await find(null);
+  assert.equal(follower.waiting(), false);
+  assert.deepEqual(restored, []);
+  follower.remember('sport', true);
+  assert.equal(follower.snapshot().preset, null);
+  await watch('netflix');
+  assert.equal(follower.snapshot().preset, 'gaming');
+});
+
+test('a preset picked while waiting is kept, and remembered once it is known what for', async () => {
+  follower.wait();
+  follower.cancel();
+  follower.remember('night', true);
+  await find(LIVE.films);
+  assert.deepEqual(restored, []);
+  assert.equal(follower.snapshot().preset, 'night');
+});
+
+test('a sound control moved while waiting is kept, and nothing is remembered', async () => {
+  follower.wait();
+  follower.cancel();
+  await find(LIVE.films);
+  assert.deepEqual(restored, []);
+  assert.equal(follower.snapshot().preset, 'movies');
+});
+
+test('a preset picked while waiting is not for an app opened instead', async () => {
+  follower.wait();
+  follower.cancel();
+  follower.remember('night', true);
+  await watch('netflix');
+  assert.equal(follower.snapshot().preset, null);
+  follower.wait();
+  await find(LIVE.films);
+  assert.deepEqual(restored, ['movies']);
+});
+
+test('a preset picked while waiting is not remembered if it was for music', async () => {
+  follower.wait();
+  follower.cancel();
+  follower.remember('music', false);
+  await find(LIVE.films);
+  assert.equal(follower.snapshot().preset, 'movies');
+});
+
+test('Live TV goes back to its first preset when the one picked is deleted', async () => {
+  follower.wait();
+  await find(LIVE.films);
+  follower.remember('night', true);
+  follower.forgetPreset('night');
+  assert.equal(follower.snapshot().preset, 'movies');
+});
+
+test('switched off, Live TV is left alone, and it catches up when switched on', async () => {
+  follower.setOn(false);
+  follower.wait();
+  await find(LIVE.films);
+  assert.deepEqual(restored, []);
+  follower.setOn(true);
+  await settle();
+  assert.equal(restored.length, 1);
 });
 
 test('forgets a deleted preset everywhere', async () => {
