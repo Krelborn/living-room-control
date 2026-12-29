@@ -213,6 +213,32 @@ test('radio has no preset, and is given none, while following is off', () => {
   assert.equal(follower.radioPreset(), 'music');
 });
 
+test('holds on to the sound the TV had, through a restart, until it is let go', async () => {
+  const sound = { bass: -3, treble: 0, loudness: true, subOn: true, sub: 6, height: 5, speech: 0, night: false };
+  assert.equal(follower.held(), null);
+  follower.hold({ chosen: 'mine', sound });
+  follower.hold({ chosen: 'music', sound: { ...sound, bass: 1 } }); // by now that is the radio's
+  await follower.stop();
+  follower = make();
+  await follower.start();
+  assert.deepEqual(follower.held(), { chosen: 'mine', sound });
+  follower.letGo();
+  await follower.stop();
+  follower = make();
+  await follower.start();
+  assert.equal(follower.held(), null);
+});
+
+test('a held sound that makes no sense is dropped', async () => {
+  for (const held of ['loud', { chosen: 'mine' }, { chosen: 'mine', sound: { bass: 99 } }]) {
+    await follower.stop();
+    await writeFile(file, JSON.stringify({ on: true, last: null, remembered: {}, held }));
+    follower = make();
+    await follower.start();
+    assert.equal(follower.held(), null);
+  }
+});
+
 test('files from before radio still load', async () => {
   await follower.stop();
   await writeFile(file, JSON.stringify({ on: true, last: null, remembered: { netflix: 'movies' } }));

@@ -29,7 +29,7 @@ beforeEach(async () => {
     hosts: ['127.0.0.1'],
     tv: { file: join(dir, 'tv.json'), find: async () => ({ uuid: 'tv-1', name: 'LG TV', host: 'tv' }), urlFor: () => fake.url, wake: async () => {}, retryMs: 20, offAfterMs: 60 },
     follow: { file: join(dir, 'sources.json'), settleMs: 30, retryMs: 20 },
-    radio: { freshMs: 0, fetchArt: async (url) => { if (url !== RADIO_2.art) throw new NoArt('no'); return { type: 'image/png', data: PNG }; } },
+    radio: { freshMs: 0, checkMs: 20, fetchArt: async (url) => { if (url !== RADIO_2.art) throw new NoArt('no'); return { type: 'image/png', data: PNG }; } },
   });
   await new Promise((done) => app.listen(0, '127.0.0.1', done));
   base = `http://127.0.0.1:${app.address().port}`;
@@ -176,6 +176,116 @@ test('the TV coming on gets its own preset, not the radio one', async () => {
   speaker.uri = TV_SOUND; // the speaker does this by itself
   await activeIs('movies');
   assert.equal((await state()).tv.follow.preset, 'movies');
+});
+
+// The TV's sound is put back as it was, even where no preset is remembered.
+const HOME = 'com.webos.app.home';
+const soundIs = (values) => until(() => Object.entries(values).every(([key, value]) => speaker.values[key] === value), JSON.stringify(values));
+
+test('stopping puts back the sound the TV had, when nothing is remembered for what is on', async () => {
+  await pair();
+  await send('PATCH', '/api/state', { bass: -3 });
+  await onAir();
+  assert.equal(speaker.values.Bass, 1);
+  const { json } = await send('POST', '/api/radio/stop');
+  assert.deepEqual([json.state.bass, json.state.sub, json.active], [-3, 6, { id: 'mine', edited: true }]);
+});
+
+test('the TV home screen gets its sound back too', async () => {
+  await pair();
+  await show(HOME);
+  await pick('movies');
+  await onAir();
+  assert.deepEqual((await send('POST', '/api/radio/stop')).json.active, { id: 'movies', edited: false });
+});
+
+test('the TV coming on to something with no preset is not left with the radio one', async () => {
+  await pair();
+  await show(HOME);
+  await pick('movies');
+  await tvOff();
+  await onAir();
+  fake.setApp('youtube.leanback.v4');
+  fake.setPower('Active');
+  speaker.uri = TV_SOUND;
+  await activeIs('movies');
+});
+
+test('the TV gets its sound back with no page open to notice', async () => {
+  await pair();
+  await show(HOME);
+  await pick('movies');
+  await onAir();
+  speaker.uri = TV_SOUND;
+  await soundIs({ SubGain: 7, HeightChannelLevel: 7 });
+});
+
+test('changes made for the radio do not follow the sound back to the TV', async () => {
+  await pair();
+  await pick('music');
+  await onAir();
+  await send('PATCH', '/api/state', { bass: -8, night: true });
+  const { json } = await send('POST', '/api/radio/stop');
+  assert.deepEqual([json.state.bass, json.state.night, json.active], [1, false, { id: 'music', edited: false }]);
+});
+
+test('a sound chosen after the radio has stopped is kept when the TV comes on', async () => {
+  for (const [choose, active] of [[() => pick('gaming'), { id: 'gaming', edited: false }], [() => send('PATCH', '/api/state', { bass: -4 }), { id: 'music', edited: true }]]) {
+    speaker.uri = TV_SOUND;
+    await pick('movies');
+    await onAir();
+    await send('POST', '/api/radio/stop');
+    await choose();
+    speaker.uri = TV_SOUND;
+    await pause(80);
+    assert.deepEqual((await state()).active, active);
+  }
+});
+
+test('a slider moved just as the TV sound returns is not undone', async () => {
+  await pick('movies');
+  await onAir();
+  speaker.uri = TV_SOUND;
+  await send('PATCH', '/api/state', { bass: -4 });
+  await pause(80);
+  const { state: sound } = await state();
+  assert.deepEqual([sound.bass, sound.sub], [-4, 7]);
+});
+
+test('a preset deleted during the radio leaves its sound, but not its name', async () => {
+  await pick('movies');
+  await onAir();
+  await send('DELETE', '/api/presets/movies');
+  const { json } = await send('POST', '/api/radio/stop');
+  speaker.uri = TV_SOUND;
+  await soundIs({ SubGain: 7 });
+  assert.equal((await state()).active, null);
+  assert.equal(json.presets.some((p) => p.id === 'movies'), false);
+});
+
+test('a speaker that refuses the TV its old sound does not refuse everything after', async () => {
+  await pick('movies');
+  await onAir();
+  speaker.failWrites = true;
+  speaker.uri = TV_SOUND;
+  assert.equal((await send('PUT', '/api/presets/gaming', { name: 'Games' })).status, 200);
+});
+
+test('tapping a station twice starts it once', async () => {
+  const { id } = radioTiles(await state())[0];
+  const replies = await Promise.all([1, 2].map(() => send('POST', '/api/radio/play', { id })));
+  assert.deepEqual(replies.map((r) => r.json.radio.playing), [true, true]);
+  assert.deepEqual(speaker.actions, ['SetAVTransportURI', 'Play']);
+});
+
+test('a station tapped while a channel is still opening keeps playing', async () => {
+  await pair();
+  const opening = send('POST', '/api/tv/channel', { id: '1_3' });
+  await until(() => fake.app === 'com.webos.app.livetv', 'Live TV');
+  await onAir();
+  assert.equal((await opening).status, 200);
+  await pause(50);
+  assert.equal((await state()).radio.playing, true);
 });
 
 test('a deleted favourite is refused, and the TV sound carries on', async () => {
