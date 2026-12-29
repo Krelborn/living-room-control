@@ -48,7 +48,13 @@ Read on 2026-12-29, without playing anything:
 - Once playing, the address is different: `x-sonosapi-stream:stations~playable…?flags=100` becomes `x-sonosapi-hls:stations%7eplayable…?flags=8488`. Stations have to be matched on the decoded middle part and the `sid`.
 - TV Autoplay is on for the living room, which should bring the TV's sound back when the TV is turned on.
 
-**Still to check, before building:** that a favourite plays when sent this way, that Stop and returning to the TV work, and that turning the TV on takes over from the radio, whether it's playing or stopped. This makes a noise in the living room, so ask first.
+Tried on 2026-12-29, with Matt's go-ahead:
+
+- Radio 2 plays within about 1.5 seconds, at the same volume, with the TV on or off. With the TV off, it stays off.
+- Setting the address back to the TV's own brings its sound back without `Play`. The sound itself takes about five seconds.
+- After Stop, the station stays loaded.
+- Turning the TV on takes over from the radio, playing or stopped, by the time the TV can be controlled again (about 25 seconds).
+- While a station plays, the speaker does report the programme on air. It isn't used here, but could be.
 
 ## Calls made while designing
 
