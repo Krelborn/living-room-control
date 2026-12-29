@@ -21,7 +21,7 @@ It's one system with one volume, so radio isn't a separate part of the page.
 Asked for after seeing the mockup:
 
 - The line under the tiles ("Live TV brings back TV shows.") goes, and so does its Forget button, which means nothing without it. Picking another preset replaces the remembered one, and the switch turns remembering off.
-- The line under the presets ("Using TV shows. Presets never change the volume.") goes.
+- The line under the presets ("Using TV shows. Presets never change the volume.") goes. The buttons beside it stay on the right.
 - The note under Night sound is only "Night sound softens loud moments and lifts quiet ones."
 - The heading above the volume names what's on, such as "BBC One", "Radio 2" or "TV off", on a computer as it already does on a phone. The programme below then gives only its times, not the channel again.
 
