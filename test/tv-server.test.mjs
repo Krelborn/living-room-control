@@ -7,7 +7,7 @@ import { createApp } from '../lib/app.mjs';
 import { createLink } from '../lib/sonos.mjs';
 import { fakeFreeview } from './fake-guide.mjs';
 import { startFakeSpeaker } from './fake-speaker.mjs';
-import { startFakeTv, until } from './fake-tv.mjs';
+import { stamp, startFakeTv, until } from './fake-tv.mjs';
 
 let dir;
 let speaker;
@@ -15,18 +15,20 @@ let fake;
 let app;
 let base;
 let find;
+let freeview;
 beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), 'both-'));
   speaker = await startFakeSpeaker();
   fake = await startFakeTv();
+  freeview = fakeFreeview();
   find = async () => ({ host: speaker.host, room: 'Living Room', model: 'Arc Ultra' });
   app = createApp({
     link: createLink(() => find()),
     presetsFile: join(dir, 'presets.json'),
     hosts: ['127.0.0.1'],
-    tv: { file: join(dir, 'tv.json'), find: async () => ({ uuid: 'tv-1', name: 'LG TV', host: 'tv' }), urlFor: () => fake.url, wake: async () => {}, retryMs: 20, offAfterMs: 60 },
+    tv: { file: join(dir, 'tv.json'), find: async () => ({ uuid: 'tv-1', name: 'LG TV', host: 'tv' }), urlFor: () => fake.url, wake: async () => {}, retryMs: 20, offAfterMs: 60, liveRetryMs: 20, recheckMs: 40 },
     follow: { file: join(dir, 'sources.json'), settleMs: 30, retryMs: 20 },
-    guide: { file: join(dir, 'guide.json'), fetchJson: fakeFreeview().fetchJson },
+    guide: { file: join(dir, 'guide.json'), fetchJson: freeview.fetchJson, retryMs: 20 },
   });
   await new Promise((done) => app.listen(0, '127.0.0.1', done));
   base = `http://127.0.0.1:${app.address().port}`;
@@ -239,4 +241,194 @@ test('asking for the remote when it is already allowed does nothing', async () =
   await pair();
   assert.equal((await send('POST', '/api/tv/remote')).status, 200);
   assert.equal(fake.prompts, 1);
+});
+
+// What is on each channel, by when it started, in minutes from now. The TV and Freeview agree.
+const MINUTE = 60_000;
+const now = Math.floor(Date.now() / 1000) * 1000;
+const ITV2 = { number: '6', name: 'ITV2', service: 8325 };
+const ITV4 = { number: '26', name: 'ITV4', service: 8330 };
+const list = (channel, ...programmes) => { freeview.programmes[channel.service] = programmes.map(([title, genre, from, minutes]) => ({ title, genre, at: now + from * MINUTE, minutes })); };
+const play = ({ number, name, service }, title) => {
+  const { at, minutes } = freeview.programmes[service].find((p) => p.title === title);
+  fake.setChannel({ number, name, programme: { name: title, about: '', start: stamp(at), end: stamp(at + minutes * MINUTE) } });
+};
+const LIVE_TV = 'com.webos.app.livetv';
+const FILM = ['Skyfall', 1, -30, 60];
+const NEWS = ['ITV News', 2, -10, 30];
+const liveTv = async (channel, title) => {
+  play(channel, title);
+  await show(LIVE_TV);
+  await until(async () => (await state()).tv.live?.programme?.title === title, title);
+};
+
+test('a film on Live TV gets Movies and the news gets TV shows, and the volume stays put', async () => {
+  list(ITV2, FILM);
+  list(ITV4, NEWS);
+  await pair();
+  await send('PATCH', '/api/state', { volume: 33 });
+  await liveTv(ITV2, 'Skyfall');
+  await activeIs('movies');
+  play(ITV4, 'ITV News');
+  await activeIs('tv');
+  assert.equal(speaker.values.Volume, 33);
+});
+
+test('the sound changes with the programme, on the same channel', async () => {
+  list(ITV2, NEWS, ['Skyfall', 1, 20, 120]);
+  await pair();
+  await liveTv(ITV2, 'ITV News');
+  await activeIs('tv');
+  play(ITV2, 'Skyfall');
+  await activeIs('movies');
+});
+
+test('a preset picked during a film is for films, and not for the news', async () => {
+  list(ITV2, FILM);
+  list(ITV4, NEWS);
+  await pair();
+  await liveTv(ITV2, 'Skyfall');
+  await activeIs('movies');
+  await send('POST', '/api/presets/night/apply');
+  play(ITV4, 'ITV News');
+  await activeIs('tv');
+  play(ITV2, 'Skyfall');
+  await activeIs('night');
+});
+
+test('a bulletin in the middle of a film changes nothing, and a preset picked during it is for films', async () => {
+  list(ITV2, FILM, ['FYI Daily', 2, 30, 5], ['Skyfall 2', 1, 35, 60]);
+  list(ITV4, NEWS);
+  await pair();
+  await liveTv(ITV2, 'Skyfall');
+  await activeIs('movies');
+  play(ITV2, 'FYI Daily');
+  await pause(120);
+  assert.equal((await state()).active.id, 'movies');
+  await send('POST', '/api/presets/night/apply');
+  play(ITV4, 'ITV News');
+  await activeIs('tv');
+  play(ITV2, 'Skyfall 2');
+  await activeIs('night');
+});
+
+test('flicking past a channel does not change the sound', async () => {
+  list(ITV2, FILM);
+  list(ITV4, NEWS);
+  await pair();
+  await liveTv(ITV2, 'Skyfall');
+  await activeIs('movies');
+  const before = speaker.values.SubGain;
+  play(ITV4, 'ITV News');
+  play(ITV2, 'Skyfall');
+  await pause(120);
+  assert.equal(speaker.values.SubGain, before);
+  assert.equal((await state()).active.id, 'movies');
+});
+
+test('the sound stays as it is when the genre is not known', async () => {
+  list(ITV2, ['Shop on TV', 0, -30, 60]);
+  await pair();
+  await send('POST', '/api/presets/gaming/apply');
+  await liveTv(ITV2, 'Shop on TV');
+  await pause(120);
+  const { active, tv } = await state();
+  assert.deepEqual([active.id, tv.follow.preset], ['gaming', null]);
+});
+
+test('the sound stays as it is when Freeview cannot be reached, and nothing else suffers', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  freeview.down = true;
+  list(ITV2, FILM);
+  await pair();
+  await send('POST', '/api/presets/gaming/apply');
+  await liveTv(ITV2, 'Skyfall');
+  await until(() => freeview.asked.length, 'the listings to be asked for');
+  await pause(120);
+  const { active, tv, problem } = await state();
+  assert.deepEqual([active.id, tv.live.channel, problem], ['gaming', 'ITV2', undefined]);
+  await show('com.webos.app.hdmi1');
+  await show('netflix');
+  await activeIs('gaming');
+});
+
+test('catches up once Freeview can be reached again', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  freeview.down = true;
+  list(ITV2, FILM);
+  await pair();
+  await send('POST', '/api/presets/gaming/apply');
+  await liveTv(ITV2, 'Skyfall');
+  await until(() => freeview.asked.length, 'the listings to be asked for');
+  freeview.down = false;
+  await activeIs('movies');
+});
+
+test('a preset picked while Freeview cannot be reached is kept when it can, and is for that kind of programme', async (t) => {
+  t.mock.method(console, 'error', () => {});
+  freeview.down = true;
+  list(ITV2, FILM);
+  await pair();
+  await liveTv(ITV2, 'Skyfall');
+  await until(() => freeview.asked.length > 2, 'the listings to be asked for twice');
+  await send('POST', '/api/presets/night/apply');
+  freeview.down = false;
+  await until(async () => (await state()).tv.follow.preset === 'night', 'Late night remembered');
+  await pause(120);
+  assert.equal((await state()).active.id, 'night');
+});
+
+test('a preset picked on a channel with no listings is not carried to the next channel', async () => {
+  freeview.programmes[ITV4.service] = [];
+  list(ITV2, FILM);
+  fake.setChannel({ number: ITV4.number, name: ITV4.name, programme: { name: 'Mystery', about: '', from: -600, to: 1200 } });
+  await pair();
+  await show(LIVE_TV);
+  await until(async () => (await state()).tv.live?.programme, 'the programme');
+  await until(() => freeview.asked.length, 'the listings to be asked for');
+  await send('POST', '/api/presets/night/apply');
+  play(ITV2, 'Skyfall');
+  await activeIs('movies');
+});
+
+test('a preset picked before it is known what is on is kept', async () => {
+  let letGo;
+  const held = new Promise((done) => { letGo = done; });
+  freeview.hold = held;
+  list(ITV2, FILM);
+  await pair();
+  await liveTv(ITV2, 'Skyfall');
+  await until(() => freeview.asked.length, 'the listings to be asked for');
+  await send('POST', '/api/presets/night/apply');
+  letGo();
+  await until(async () => (await state()).tv.follow.preset === 'night', 'Late night remembered');
+  await pause(90);
+  assert.equal((await state()).active.id, 'night');
+});
+
+test('with following off, Live TV is left alone', async () => {
+  list(ITV2, FILM);
+  await pair();
+  await send('POST', '/api/presets/gaming/apply');
+  await send('PATCH', '/api/tv/follow', { on: false });
+  await liveTv(ITV2, 'Skyfall');
+  await pause(120);
+  assert.equal((await state()).active.id, 'gaming');
+  await send('PATCH', '/api/tv/follow', { on: true });
+  await activeIs('movies');
+});
+
+test('the radio is left alone when the programme changes, and the TV comes back with the right preset', async () => {
+  list(ITV2, FILM, ['ITV News', 2, 30, 30]);
+  await pair();
+  await liveTv(ITV2, 'Skyfall');
+  await activeIs('movies');
+  const { id } = (await state()).tv.strip.find((i) => i.kind === 'radio');
+  await send('POST', '/api/radio/play', { id });
+  await activeIs('music');
+  play(ITV2, 'ITV News');
+  await pause(120);
+  assert.equal((await state()).active.id, 'music');
+  await send('POST', '/api/radio/stop');
+  await activeIs('tv');
 });

@@ -20,8 +20,8 @@ If a copy is already running on a NAS, use `npm run demo` rather than `npm start
 - `lib/tv.mjs`: finding, pairing with and controlling the TV
 - `lib/tiles.mjs`, `lib/art.mjs`: choosing and ordering the TV tiles, and fetching their artwork
 - `lib/live.mjs`: tidying up channel and programme details
-- `lib/guide.mjs`: fetching, saving and matching the TV guide's listings
-- `lib/follow.mjs`: remembering a preset for each app or input, and for radio
+- `lib/guide.mjs`: fetching, saving and matching the TV guide's listings, and telling films from everything else
+- `lib/follow.mjs`: remembering a preset for each app or input, for films and everything else on Live TV, and for radio
 - `lib/ssdp.mjs`, `lib/store.mjs`, `lib/data.mjs`: searching the network, saving files, and where they are kept
 - `spk/`: what DSM needs to run it as a package on a NAS
 - `Dockerfile`, `docker-compose.yml`: running it in Docker on a NAS
