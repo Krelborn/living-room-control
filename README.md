@@ -28,6 +28,7 @@ It's built for exactly one living room, and I'm sharing it as it is. If you have
 - **Radio without the TV.** Live stations from your Sonos favourites sit beside the TV's apps, and play with the TV off.
 - **A Freeview guide.** See what's on now, tonight and tomorrow, and tap a channel to switch to it.
 - **A remote that's never down the sofa.** Arrows, OK, Back and Home, from your phone or your keyboard.
+- **Messages on the TV.** Tell the sofa that dinner's ready, or have a script say the washing's done.
 - **A picture of the room.** The TV in the drawing shows what the real one is on. There's a light and a dark theme, too.
 
 ## On your phone

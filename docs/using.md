@@ -52,6 +52,20 @@ Press **Connect TV** and accept the request on the TV with the remote. This work
 - A TV connected before the remote was added needs to accept one more request. Press **Allow remote**, then accept it on the TV. Until then, and if it's declined, everything else carries on as before.
 - It can't type, so searching means using the app's own on-screen keyboard. It may not control a console or streaming box.
 
+### Messages
+
+**Message** shows a short message on the TV, such as "Dinner's ready". It pops up over whatever is on and goes away by itself after a few seconds.
+
+- A TV connected before messages were added needs to accept one more request. Press **Allow messages**, then accept it on the TV. Until then, and if it's declined, everything else carries on as before.
+- A message can be up to 80 characters. If the TV is off you're told so, and the message isn't kept for later.
+- Anything on your home network that can make a web request can send one too, such as a script or a home automation system. Use the address you open the dashboard at:
+
+```bash
+curl -H "Content-Type: application/json" -d '{"text": "Washing finished"}' http://localhost:8420/api/tv/message
+```
+
+If the message can't be shown, the reply says why.
+
 ### TV guide
 
 **TV guide** shows what's on Freeview now, tonight and tomorrow. Tap a channel to switch to it, or a programme for its details. The channel the TV is on is highlighted.

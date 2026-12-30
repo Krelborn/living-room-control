@@ -243,6 +243,40 @@ test('asking for the remote when it is already allowed does nothing', async () =
   assert.equal(fake.prompts, 1);
 });
 
+test('sends a message without waiting for the speaker', async () => {
+  await pair();
+  await speaker.stop();
+  assert.deepEqual(await send('POST', '/api/tv/message', { text: 'Washing finished' }), { status: 200, json: {} });
+  assert.deepEqual(fake.messages, ['Washing finished']);
+  assert.equal((await send('POST', '/api/tv/message', {})).status, 400);
+  speaker = await startFakeSpeaker();
+});
+
+test('says why a message could not be shown', async () => {
+  const unpaired = await send('POST', '/api/tv/message', { text: 'hi' });
+  assert.equal(unpaired.status, 409);
+  await pair();
+  fake.setPower('Active Standby');
+  await until(async () => (await state()).tv.status === 'off', 'the TV to go off');
+  assert.deepEqual(await send('POST', '/api/tv/message', { text: 'hi' }), { status: 409, json: { error: 'The TV is not on' } });
+  assert.deepEqual(fake.messages, []);
+});
+
+test('other websites cannot put messages on the TV', async () => {
+  await pair();
+  const res = await fetch(`${base}/api/tv/message`, { method: 'POST', headers: { 'content-type': 'application/json', origin: 'http://elsewhere.example' }, body: '{"text":"hi"}' });
+  assert.equal(res.status, 403);
+  assert.deepEqual(fake.messages, []);
+});
+
+test('asking for messages when they are already allowed does nothing', async () => {
+  await pair();
+  const { status, json } = await send('POST', '/api/tv/message/allow');
+  assert.equal(status, 200);
+  assert.equal(json.tv.messages.status, 'ready');
+  assert.equal(fake.prompts, 1);
+});
+
 // What is on each channel, by when it started, in minutes from now. The TV and Freeview agree.
 const MINUTE = 60_000;
 const now = Math.floor(Date.now() / 1000) * 1000;
