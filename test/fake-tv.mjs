@@ -4,6 +4,8 @@ import { WebSocketServer } from 'ws';
 
 const SSAP = 'ssap://';
 const POINTER_SOCKET = 'com.webos.service.networkinput/getPointerInputSocket';
+const TOAST = 'system.notifications/createToast';
+const NEEDS = { [POINTER_SOCKET]: 'CONTROL_MOUSE_AND_KEYBOARD', [TOAST]: 'WRITE_NOTIFICATION_TOAST' };
 // In the order a real LG G1 lists them.
 export const APPS = [
   { id: 'com.fvp.fve', title: 'Explore Freeview Play', iconColor: '#0c101c' },
@@ -58,7 +60,7 @@ export async function startFakeTv({ port = 0, answer = 'accept', deny = [], apps
   const tv = {
     answer, deny, art, artRequests: [], app: 'netflix', power: { state: 'Active' },
     channel: { name: 'BBC ONE WMidHD', number: '101', programme: { name: 'Call the Midwife', about: '3/3. Poplar comes together. [S,AD] [HD]', from: -1800, to: 1800 } },
-    requests: [], registrations: [], keys: new Set(), grants: new Map(), prompts: 0, buttons: [], pointers: new Set(),
+    requests: [], registrations: [], keys: new Set(), grants: new Map(), prompts: 0, buttons: [], messages: [], pointers: new Set(),
     port: opened,
     url: `ws://127.0.0.1:${opened}`,
   };
@@ -92,6 +94,7 @@ export async function startFakeTv({ port = 0, answer = 'accept', deny = [], apps
     'system/turnOff': () => tv.setPower('Active Standby'),
     'media.controls/play': () => {},
     'media.controls/pause': () => {},
+    [TOAST]: ({ message }) => tv.messages.push(message),
   };
 
   // Remote buttons go to a second socket, whose address the TV gives out to anyone allowed to use it.
@@ -131,7 +134,7 @@ export async function startFakeTv({ port = 0, answer = 'accept', deny = [], apps
       }
       if (type === 'unsubscribe') { for (const w of watchers) if (w.ws === ws && w.id === id) watchers.delete(w); return; }
       const path = uri.slice(SSAP.length);
-      if (!paired || tv.deny.includes(path) || (path === POINTER_SOCKET && !allowed.includes('CONTROL_MOUSE_AND_KEYBOARD'))) return send({ type: 'error', id, error: '401 insufficient permissions' });
+      if (!paired || tv.deny.includes(path) || (NEEDS[path] && !allowed.includes(NEEDS[path]))) return send({ type: 'error', id, error: '401 insufficient permissions' });
       tv.requests.push([path, payload]);
       if (act[path]) { send({ type: 'response', id, payload: { returnValue: true } }); return act[path](payload); }
       if (!read[path]) return send({ type: 'error', id, error: '404 no such service or method' });

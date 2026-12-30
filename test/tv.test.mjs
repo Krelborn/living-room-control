@@ -56,7 +56,7 @@ test('asks only for the permissions it uses', async () => {
   await pairUp();
   const { permissions } = fake.registrations[0].manifest;
   assert.ok(permissions.includes('LAUNCH') && permissions.includes('READ_CURRENT_CHANNEL'));
-  assert.ok(permissions.includes('CONTROL_MOUSE_AND_KEYBOARD'));
+  assert.ok(permissions.includes('CONTROL_MOUSE_AND_KEYBOARD') && permissions.includes('WRITE_NOTIFICATION_TOAST'));
   for (const extra of ['CONTROL_AUDIO', 'WRITE_SETTINGS', 'CONTROL_INPUT_TEXT']) assert.ok(!permissions.includes(extra), extra);
 });
 
@@ -582,7 +582,7 @@ test('allowing the remote swaps to a new key, still knows what is on, and lasts'
   await pairedBefore();
   await until(() => tv.snapshot().live?.programme, 'the programme');
   fake.answer = 'wait';
-  await Promise.all([tv.allowRemote(), tv.allowRemote()]);
+  await Promise.all([tv.allow('remote'), tv.allow('remote')]);
   await until(() => fake.prompts, 'the request');
   assert.equal(tv.snapshot().remote.status, 'asking');
   assert.equal(tv.snapshot().status, 'on');
@@ -608,14 +608,14 @@ test('allowing the remote swaps to a new key, still knows what is on, and lasts'
 test('declining the remote leaves everything else as it was', async () => {
   await pairedBefore();
   fake.answer = 'decline';
-  await tv.allowRemote();
+  await tv.allow('remote');
   await remote('needed');
   assert.match(tv.snapshot().remote.problem, /declined/i);
   assert.equal(tv.snapshot().status, 'on');
   assert.equal(await savedKey(), OLD.key);
   await tv.media('pause');
   fake.answer = 'accept';
-  await tv.allowRemote();
+  await tv.allow('remote');
   await remote('ready');
   assert.equal(tv.snapshot().remote.problem, null);
 });
@@ -624,7 +624,7 @@ test('gives up on a request nobody answers', async () => {
   tv = make({ allowMs: 40 });
   await pairedBefore();
   fake.answer = 'wait';
-  await tv.allowRemote();
+  await tv.allow('remote');
   await remote('needed');
   assert.match(tv.snapshot().remote.problem, /timed out/i);
   assert.equal(await savedKey(), OLD.key);
@@ -633,7 +633,7 @@ test('gives up on a request nobody answers', async () => {
 test('disconnecting while a request waits cannot pair the TV again', async () => {
   await pairedBefore();
   fake.answer = 'wait';
-  await tv.allowRemote();
+  await tv.allow('remote');
   await until(() => fake.prompts, 'the request');
   await tv.forget();
   fake.accept();
@@ -646,7 +646,7 @@ test('the remote can only be asked for while the TV is on', async () => {
   await pairedBefore();
   fake.setPower('Active Standby');
   await status('off');
-  await assert.rejects(tv.allowRemote(), { name: 'TvUnavailable' });
+  await assert.rejects(tv.allow('remote'), { name: 'TvUnavailable' });
   assert.equal(fake.prompts, 0);
 });
 
@@ -655,5 +655,96 @@ test('asks again if the TV takes the permission away', async () => {
   fake.deny.push('com.webos.service.networkinput/getPointerInputSocket');
   await assert.rejects(tv.press('up'), /allow/i);
   assert.equal(tv.snapshot().remote.status, 'needed');
+  assert.equal(tv.snapshot().status, 'on');
+});
+
+// A TV that allowed the remote before messages were added.
+const allowedRemote = async () => {
+  await writeFile(file, JSON.stringify({ ...OLD, host: String(fake.port), remote: true }));
+  fake.keys.add(OLD.key);
+  fake.grants.set(OLD.key, ['LAUNCH', 'CONTROL_MOUSE_AND_KEYBOARD']);
+  await tv.start();
+  await status('on');
+};
+const messages = (want) => until(() => tv.snapshot().messages.status === want, `messages ${want}, last ${JSON.stringify(tv.snapshot().messages)}`);
+
+test('shows a message, on one line', async () => {
+  await pairUp();
+  assert.deepEqual(tv.snapshot().messages, { status: 'ready', problem: null });
+  await tv.message("  Dinner's\n ready 🍝 ");
+  await tv.message('x'.repeat(80));
+  assert.deepEqual(fake.messages, ["Dinner's ready 🍝", 'x'.repeat(80)]);
+});
+
+test('refuses an empty or long message, and any message while the TV is off', async () => {
+  await pairUp();
+  for (const bad of ['', ' \n ', 'x'.repeat(81), undefined, 7, ['hi']]) await assert.rejects(tv.message(bad), { name: 'InvalidSetting' });
+  fake.setPower('Active Standby');
+  await status('off');
+  await assert.rejects(tv.message('hi'), { name: 'TvUnavailable', message: /not on/ });
+  assert.deepEqual(fake.messages, []);
+});
+
+test('a TV that only allows the remote keeps it, and is not asked about messages by itself', async () => {
+  await allowedRemote();
+  assert.deepEqual(tv.snapshot().messages, { status: 'needed', problem: null });
+  const { permissions } = fake.registrations[0].manifest;
+  assert.ok(permissions.includes('CONTROL_MOUSE_AND_KEYBOARD') && !permissions.includes('WRITE_NOTIFICATION_TOAST'));
+  await assert.rejects(tv.message('hi'), /allow/i);
+  assert.equal(fake.prompts, 0);
+  assert.deepEqual(fake.messages, []);
+});
+
+test('the remote works before, during and after allowing messages, and both last', async () => {
+  await allowedRemote();
+  fake.answer = 'wait';
+  await tv.allow('messages');
+  await until(() => fake.prompts, 'the request');
+  assert.equal(tv.snapshot().messages.status, 'asking');
+  assert.equal(tv.snapshot().remote.status, 'ready');
+  await tv.press('up');
+  fake.accept();
+  await messages('ready');
+  await until(() => tv.message('hi').then(() => true, () => false), 'a message');
+  await tv.press('ok');
+  await until(async () => (await savedKey()) === 'key-2', 'the new key');
+
+  await tv.stop();
+  tv = make();
+  await tv.start();
+  await status('on');
+  await tv.message('again');
+  await tv.press('back');
+  assert.deepEqual(fake.messages, ['hi', 'again']);
+  assert.equal(fake.prompts, 1);
+});
+
+test('one request covers the remote and messages', async () => {
+  await pairedBefore();
+  await tv.allow('remote');
+  await remote('ready');
+  await messages('ready');
+  await tv.allow('messages');
+  assert.equal(fake.prompts, 1);
+});
+
+test('declining messages leaves the remote as it was', async () => {
+  await allowedRemote();
+  fake.answer = 'decline';
+  await tv.allow('messages');
+  await until(() => tv.snapshot().messages.problem, 'the answer');
+  assert.match(tv.snapshot().messages.problem, /declined/i);
+  assert.equal(tv.snapshot().messages.status, 'needed');
+  assert.deepEqual(tv.snapshot().remote, { status: 'ready', problem: null });
+  assert.equal(await savedKey(), OLD.key);
+  await tv.press('up');
+});
+
+test('messages have to be allowed again if the TV takes the permission away', async () => {
+  await pairUp();
+  fake.deny.push('system.notifications/createToast');
+  await assert.rejects(tv.message('hi'), /allow/i);
+  assert.equal(tv.snapshot().messages.status, 'needed');
+  assert.equal(tv.snapshot().remote.status, 'ready');
   assert.equal(tv.snapshot().status, 'on');
 });

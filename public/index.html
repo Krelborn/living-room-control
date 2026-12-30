@@ -168,6 +168,8 @@ dialog::backdrop { background: color-mix(in srgb, var(--shade) 66%, transparent)
 dialog label { display: block; margin-top: 14px; font-size: 14px; color: var(--soft); }
 dialog input { display: block; width: 100%; height: 46px; margin-top: 6px; padding: 0 12px; font-size: 16px; color: var(--ink); background: var(--tile); border: 1px solid var(--line); border-radius: 10px; }
 dialog p { margin-top: 10px; }
+#messageDialog input { margin-top: 14px; }
+#messageDialog .strong:disabled { opacity: .45; }
 dialog menu { display: flex; justify-content: flex-end; gap: 8px; margin: 20px 0 0; padding: 0; }
 
 /* A finger drags a slider from anywhere along it, but only touching it does nothing. */
@@ -452,6 +454,7 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
   <fieldset disabled class="tvhead" id="tvHead" data-on="tv" aria-labelledby="tvTitle" hidden>
     <h2 id="tvTitle">TV</h2>
     <button class="plain" id="openGuide" type="button">TV guide</button>
+    <button class="plain" id="openMessage" type="button" aria-haspopup="dialog">Message</button>
     <button class="plain" id="openRemote" type="button" aria-expanded="false" aria-controls="remote">Remote</button>
     <button class="round" id="radioStop" type="button" aria-label="Stop the radio" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5" fill="currentColor"/></svg></button>
     <button class="round" id="tvPlay" type="button" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z"/></svg></button>
@@ -594,6 +597,14 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
   <p id="showWhen"></p>
   <p id="showAbout"></p>
   <menu><button class="plain" type="button" data-close>Close</button><button class="strong" type="button" id="showWatch"></button></menu>
+</dialog>
+<dialog id="messageDialog" aria-labelledby="messageTitle">
+  <form>
+    <h2 id="messageTitle">Message</h2>
+    <input id="messageInput" maxlength="80" required autocomplete="off" enterkeyhint="send" aria-label="Message to show on the TV">
+    <p id="messageNote" role="status"></p>
+    <menu><button class="plain" type="button" data-close id="messageCancel">Cancel</button><button class="strong" type="button" id="messageAllow">Allow messages</button><button class="strong" id="messageSend">Send</button></menu>
+  </form>
 </dialog>
 <dialog id="nameDialog" aria-labelledby="nameTitle">
   <form method="dialog">
@@ -842,8 +853,9 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
   const drawTv = () => {
     const { tv, radio, problem } = data;
     $('tv').hidden = $('tvHead').hidden = !tv;
-    $('guideTab').hidden = $('remoteTab').hidden = $('openRemote').hidden = !['on', 'off'].includes(tv?.status);
+    $('guideTab').hidden = $('remoteTab').hidden = $('openRemote').hidden = $('openMessage').hidden = !['on', 'off'].includes(tv?.status);
     drawRemote();
+    drawMessage();
     $('tvFoot').hidden = !tv || !['on', 'off'].includes(tv.status);
     if (!tv) return;
     const signature = JSON.stringify([tv, radio, problem]);
@@ -888,6 +900,27 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
       : off ? 'Turn the TV on to allow the remote.'
       : `${remote?.problem ? `${remote.problem} ` : ''}Your TV needs to give permission for the remote. A request will appear on its screen.`;
     if ($('remoteMessage').textContent !== message) $('remoteMessage').textContent = message;
+  };
+
+  // Messages need a permission of their own. What goes wrong is said in the box, as the page behind it is covered.
+  const message = { busy: false, problem: '' };
+  const drawMessage = () => {
+    if (!$('messageDialog').open) return;
+    const { status, messages } = data.tv ?? {};
+    const on = status === 'on';
+    if (!on && status !== 'off') return $('messageDialog').close();
+    const ready = messages.status === 'ready';
+    const asking = messages.status === 'asking';
+    const appeared = ready && $('messageInput').hidden;
+    $('messageInput').hidden = $('messageSend').hidden = !ready;
+    $('messageAllow').hidden = ready || asking || !on;
+    $('messageSend').disabled = $('messageAllow').disabled = message.busy || !on;
+    const note = !on ? (ready ? 'The TV is off.' : 'Turn the TV on to allow messages.')
+      : message.problem || (ready ? '' : asking ? 'Look at your TV and accept the request with its own remote.'
+      : `${messages.problem ? `${messages.problem} ` : ''}Your TV needs to give permission for messages. A request will appear on its screen.`);
+    if ($('messageNote').textContent !== note) $('messageNote').textContent = note;
+    $('messageNote').hidden = !note;
+    if (appeared) $('messageInput').focus();
   };
 
   const chosenPreset = () => data.presets.find((p) => p.id === data.active?.id);
@@ -1386,6 +1419,38 @@ input[type=range]:enabled:active::-moz-range-thumb, .dragging input::-moz-range-
   $('follow').addEventListener('change', () => act('PATCH', '/api/tv/follow', { on: $('follow').checked }));
   $('tvForget').addEventListener('click', async () => {
     if (await askSure('Disconnect the TV?', 'Presets will stop following it. To connect again you accept a new request on the TV.', 'Disconnect')) tvAct('DELETE', '/api/tv/pair');
+  });
+
+  // Messages
+  const withTv = async (work) => {
+    if (message.busy) return;
+    Object.assign(message, { busy: true, problem: '' });
+    drawMessage();
+    edits++;
+    try { await work(); } catch (error) { message.problem = error.status ? error.message : "Can't reach the dashboard."; }
+    edits++;
+    message.busy = false;
+    drawMessage();
+    clearTimeout(pollTimer);
+    pollTimer = setTimeout(poll, 700);
+  };
+  $('openMessage').addEventListener('click', () => {
+    $('messageInput').value = message.problem = '';
+    $('messageDialog').showModal();
+    drawMessage();
+    if (!$('messageInput').hidden) $('messageInput').focus();
+  });
+  $('messageAllow').addEventListener('click', () => {
+    $('messageCancel').focus();
+    withTv(async () => accept(await api('POST', '/api/tv/message/allow', {})));
+  });
+  $('messageDialog').addEventListener('submit', (e) => {
+    e.preventDefault(); // the box stays, with what was written, until the TV has it
+    withTv(async () => {
+      await api('POST', '/api/tv/message', { text: $('messageInput').value });
+      $('messageDialog').close();
+      notify('Sent to the TV', 3000);
+    });
   });
 
   // Remote. Presses go one at a time, so they reach the TV in order. If one fails, those waiting behind it are dropped.
